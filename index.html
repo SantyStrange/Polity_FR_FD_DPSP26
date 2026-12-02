@@ -1,0 +1,1532 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title> POLITY- FR DPSP FD</title>
+<style>
+    :root {
+        --bg-color: #121212;
+        --surface-color: #1e1e1e;
+        --primary-cyan: #369BFF;
+        --primary-blue: #2979ff;
+        --text-primary: #ffffff;
+        --text-secondary: #b3b3b3;
+        --border-color: #333333;
+        
+        --color-not-visited: #9e9e9e;
+        --color-not-answered: #f44336;
+        --color-answered: #4caf50;
+        --color-marked: #9c27b0;
+    }
+    
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+    
+    /* 100dvh prevents mobile browser URL bars from hiding the bottom elements */
+    body { background-color: var(--bg-color); color: var(--text-primary); height: 100vh; height: 100dvh; overflow: hidden; display: flex; flex-direction: column; }
+    
+    /* Views */
+    .view { display: none; flex-direction: column; height: 100%; overflow: hidden; }
+    .view.active { display: flex; }
+    
+    /* Landing Page */
+    .landing-container { max-width: 800px; margin: auto; padding: 40px 20px; text-align: center; overflow-y: auto; }
+    .landing-container h1 { color: var(--primary-cyan); font-size: 2rem; margin-bottom: 20px; }
+    .instructions { background: var(--surface-color); border: 1px solid var(--border-color); border-radius: 10px; padding: 25px; text-align: left; margin-bottom: 30px; line-height: 1.6; }
+    .instructions h3 { color: var(--primary-cyan); margin-bottom: 15px; }
+    .instructions ul { margin-left: 20px; }
+    .start-btn { background: var(--primary-blue); color: #fff; border: none; padding: 15px 30px; font-size: 1.2rem; font-weight: bold; border-radius: 5px; cursor: pointer; transition: 0.2s; text-transform: uppercase; }
+    .start-btn:hover { background: #1565c0; transform: scale(1.05); }
+
+    /* Header */
+    .header { background-color: var(--surface-color); border-bottom: 2px solid var(--primary-cyan); padding: 15px 20px; display: flex; justify-content: space-between; align-items: center; flex-shrink: 0; z-index: 50; box-shadow: 0 4px 6px rgba(0,0,0,0.3); }
+    .header h1 { font-size: 1.2rem; font-weight: 600; color: var(--primary-cyan); }
+    .timer-container { font-size: 1.2rem; font-weight: bold; background: #2a2a2a; padding: 5px 15px; border-radius: 5px; border: 1px solid var(--primary-blue); }
+    
+    /* Mobile Top Bar (Toggle Palette & Submit) */
+    .mobile-top-bar { display: none; width: 100%; flex-shrink: 0; z-index: 40; border-bottom: 1px solid var(--border-color); }
+    .mobile-top-bar button { flex: 1; padding: 12px; border: none; font-weight: bold; font-size: 0.95rem; cursor: pointer; text-transform: uppercase; }
+    .btn-toggle-top { background: #2a2a2a; color: var(--primary-cyan); border-right: 1px solid var(--border-color) !important; }
+    .btn-submit-top { background: var(--color-answered); color: #fff; }
+
+    /* Main Layout */
+    .main-container { display: flex; flex: 1; overflow: hidden; position: relative; }
+    
+    /* Quiz Left Panel */
+    .quiz-left-panel { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+    
+    /* Question Scrolling Area */
+    .question-scroll-area { flex: 1; overflow-y: auto; padding: 20px; padding-bottom: 40px; }
+    .q-header { display: flex; justify-content: space-between; margin-bottom: 20px; font-weight: bold; font-size: 1.1rem; color: var(--primary-cyan); border-bottom: 1px solid var(--border-color); padding-bottom: 10px; }
+    .question-text { font-size: 1.1rem; line-height: 1.6; margin-bottom: 15px; }
+    .question-tamil { font-size: 1.1rem; line-height: 1.6; color: var(--primary-cyan); margin-bottom: 25px; }
+    
+    .options-list { display: flex; flex-direction: column; gap: 12px; }
+    .option-label { display: flex; align-items: center; padding: 12px 15px; background: #2a2a2a; border: 1px solid var(--border-color); border-radius: 8px; cursor: pointer; transition: 0.2s; }
+    .option-label:hover { border-color: var(--primary-cyan); background: #333; }
+    .option-label input { margin-right: 15px; transform: scale(1.2); accent-color: var(--primary-cyan); }
+    
+    /* Pinned Action Buttons Footer */
+    .action-buttons { flex-shrink: 0; display: flex; flex-wrap: wrap; gap: 10px; padding: 15px 20px; background: var(--surface-color); border-top: 1px solid var(--border-color); z-index: 10; box-shadow: 0 -4px 10px rgba(0,0,0,0.3); }
+    .btn { padding: 10px 15px; border: none; border-radius: 5px; font-weight: bold; cursor: pointer; transition: 0.2s; color: #fff; text-transform: uppercase; font-size: 0.85rem; display: flex; justify-content: center; align-items: center; text-align: center; }
+    .btn-prev { background: #424242; }
+    .btn-prev:hover { background: #616161; }
+    .btn-clear { background: #f44336; }
+    .btn-clear:hover { background: #d32f2f; }
+    .btn-mark { background: var(--color-marked); }
+    .btn-mark:hover { background: #7b1fa2; }
+    .btn-save { background: var(--primary-blue); margin-left: auto; }
+    .btn-save:hover { background: #1565c0; }
+
+    /* Palette Section */
+    .palette-section { width: 320px; background: var(--surface-color); border-left: 1px solid var(--border-color); display: flex; flex-direction: column; transition: transform 0.3s ease; flex-shrink: 0; }
+    .palette-header { padding: 15px; border-bottom: 1px solid var(--border-color); font-weight: bold; display: flex; justify-content: space-between; align-items: center; }
+    .palette-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; padding: 15px; overflow-y: auto; }
+    .q-bubble { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; border-radius: 5px; cursor: pointer; font-weight: bold; font-size: 0.9rem; color: #fff; background: var(--color-not-visited); border: 2px solid transparent; }
+    .q-bubble.active { border-color: var(--primary-cyan); transform: scale(1.1); box-shadow: 0 0 8px var(--primary-cyan); }
+    
+    .status-0 { background: var(--color-not-visited); color: #000; } 
+    .status-1 { background: var(--color-not-answered); } 
+    .status-2 { background: var(--color-answered); } 
+    .status-3 { background: var(--color-marked); } 
+    .status-4 { background: var(--color-marked); position: relative; } 
+    .status-4::after { content: ''; position: absolute; bottom: 2px; right: 2px; width: 8px; height: 8px; background: var(--color-answered); border-radius: 50%; border: 1px solid #fff; }
+
+    .legend { padding: 15px; font-size: 0.8rem; border-top: 1px solid var(--border-color); display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .legend-item { display: flex; align-items: center; gap: 5px; }
+    .legend-box { width: 15px; height: 15px; border-radius: 3px; }
+    .btn-submit-desktop { background: var(--color-answered); width: 100%; padding: 12px; }
+
+    /* Custom Modals (No native alerts) */
+    .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); z-index: 2000; justify-content: center; align-items: center; padding: 20px; }
+    .modal-content { background: var(--surface-color); padding: 30px; border-radius: 10px; width: 100%; max-width: 500px; border: 1px solid var(--border-color); text-align: center; box-shadow: 0 5px 15px rgba(0,0,0,0.5); }
+    .modal-content h2 { color: var(--primary-cyan); margin-bottom: 20px; }
+    .modal-actions { display: flex; justify-content: center; gap: 15px; margin-top: 25px; }
+    
+    /* Results View */
+    .results-container { max-width: 900px; margin: auto; padding: 40px 20px; text-align: center; overflow-y: auto; width: 100%; }
+    .result-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px; margin: 30px 0; }
+    .stat-box { background: #2a2a2a; padding: 20px; border-radius: 8px; border-bottom: 4px solid #666; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+    .stat-box.st-score { border-color: var(--primary-cyan); grid-column: span 2; }
+    .stat-box.st-correct { border-color: var(--color-answered); }
+    .stat-box.st-wrong { border-color: var(--color-not-answered); }
+    .stat-box h3 { font-size: 2.5rem; margin-bottom: 5px; }
+    .stat-box.st-score h3 { font-size: 3.5rem; color: var(--primary-cyan); }
+    
+    /* Tabbed Review Section */
+    #detailed-review-section { display: none; margin-top: 40px; }
+    .review-tabs { display: flex; gap: 10px; margin-bottom: 20px; justify-content: center; flex-wrap: wrap; }
+    .tab-btn { background: #2a2a2a; border: 1px solid var(--border-color); color: var(--text-secondary); padding: 12px 15px; border-radius: 5px; cursor: pointer; font-weight: bold; flex: 1; min-width: 110px; text-align: center; transition: 0.2s; }
+    .tab-btn:hover { background: #333; }
+    .tab-btn.active { color: #fff; border-bottom: 3px solid; }
+    .tab-btn[data-tab="correct"].active { border-color: var(--color-answered); background: rgba(76, 175, 80, 0.1); }
+    .tab-btn[data-tab="wrong"].active { border-color: var(--color-not-answered); background: rgba(244, 67, 54, 0.1); }
+    .tab-btn[data-tab="unattempted"].active { border-color: var(--color-not-visited); background: rgba(158, 158, 158, 0.1); }
+    
+    .tab-content { display: none; text-align: left; }
+    .tab-content.active { display: block; }
+    
+    .review-item { padding: 20px; background: #2a2a2a; margin-bottom: 15px; border-radius: 8px; border-left: 5px solid var(--border-color); }
+    .review-item.correct { border-left-color: var(--color-answered); }
+    .review-item.wrong { border-left-color: var(--color-not-answered); }
+    .review-item.unattempted { border-left-color: var(--color-not-visited); }
+    
+    .answer-tag { display: inline-block; padding: 4px 8px; border-radius: 4px; font-size: 0.85rem; font-weight: bold; margin-top: 10px; }
+    .tag-correct { background: rgba(76, 175, 80, 0.2); color: #81c784; border: 1px solid #4caf50; }
+    .tag-wrong { background: rgba(244, 67, 54, 0.2); color: #e57373; border: 1px solid #f44336; }
+    .tag-unattempted { background: rgba(158, 158, 158, 0.2); color: #e0e0e0; border: 1px solid #9e9e9e; }
+    
+    .explanation-box { margin-top: 12px; padding: 12px; background: #1e1e1e; border-radius: 5px; border-left: 3px solid var(--primary-cyan); font-size: 0.95rem; line-height: 1.5; color: #ddd; }
+
+    /* MOBILE SPECIFIC OVERRIDES */
+    @media (max-width: 768px) {
+        .mobile-top-bar { display: flex; }
+        .palette-section { position: absolute; top: 0; right: 0; height: 100%; transform: translateX(100%); z-index: 100; box-shadow: -5px 0 15px rgba(0,0,0,0.5); }
+        .palette-section.open { transform: translateX(0); }
+        
+        .result-grid { grid-template-columns: 1fr; }
+        .stat-box.st-score { grid-column: span 1; }
+        
+        .action-buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            padding: 10px;
+            padding-bottom: max(10px, env(safe-area-inset-bottom));
+        }
+        .btn-save { grid-column: span 2; margin-left: 0; padding: 15px; font-size: 1.1rem; order: 1; }
+        .btn-mark { order: 2; padding: 12px; }
+        .btn-clear { order: 3; padding: 12px; }
+        .btn-prev { grid-column: span 2; order: 4; padding: 12px; }
+    }
+</style>
+</head>
+<body>
+
+<!-- VIEW 1: Landing Page -->
+<div id="view-landing" class="view active">
+    <div class="landing-container">
+        <h1>DPSP R D</h1>
+        <div class="instructions">
+            <h3>📝 Instructions:</h3>
+            <ul>
+                <li><strong>Total Questions:</strong> 100 (Bilingual: English & Tamil).</li>
+                <li><strong>Time Allotted:</strong> 30 Minutes.</li>
+                <li><strong>Marking Scheme:</strong> +1 mark for correct answers, <strong>-0.33 marks</strong> for incorrect answers.</li>
+                <li>Questions are shuffled automatically for every attempt.</li>
+                <li>Use the Question Palette to navigate. You can Mark questions for review.</li>
+                <li>Ensure you have a stable connection. Do not refresh the page during the exam.</li>
+            </ul>
+        </div>
+        <button class="start-btn" onclick="startQuiz()">I am ready to begin</button>
+    </div>
+</div>
+
+<!-- VIEW 2: Main Quiz -->
+<div id="view-quiz" class="view">
+    
+    <div class="header">
+        <h1>POLITY</h1>
+        <div class="timer-container" id="timer">30:00</div>
+    </div>
+
+    <!-- Mobile Explicit Top Bar -->
+    <div class="mobile-top-bar">
+        <button class="btn-toggle-top" onclick="togglePalette()">☰ Question Palette</button>
+        <button class="btn-submit-top" onclick="showSubmitConfirm()">Submit Exam</button>
+    </div>
+
+    <div class="main-container">
+        
+        <!-- Question Panel (Scrollable content + Fixed Footer) -->
+        <div class="quiz-left-panel">
+            
+            <div class="question-scroll-area">
+                <div class="q-header">
+                    <span id="q-no">Question 1</span>
+                    <span style="color: var(--text-secondary); font-size: 0.9rem;">Negative Marks: -0.33</span>
+                </div>
+                
+                <div class="question-text" id="q-text-en">Loading...</div>
+                <div class="question-tamil" id="q-text-ta">ஏற்றுகிறது...</div>
+                
+                <div class="options-list" id="options-container"></div>
+            </div>
+            
+            <!-- Fixed Action Buttons Footer -->
+            <div class="action-buttons">
+                <button class="btn btn-save" onclick="saveAndNext()">Save & Next ►</button>
+                <button class="btn btn-mark" onclick="markAndNext()">Mark & Next</button>
+                <button class="btn btn-clear" onclick="clearResponse()">Clear</button>
+                <button class="btn btn-prev" onclick="prevQuestion()">◄ Previous</button>
+            </div>
+            
+        </div>
+        
+        <!-- Collapsible Palette -->
+        <div class="palette-section" id="palette">
+            <div class="palette-header">
+                <span>Question Palette</span>
+                <button onclick="togglePalette()" class="btn btn-prev" style="padding: 5px; display: none;" id="close-palette-btn">X</button>
+            </div>
+            <div class="palette-grid" id="palette-grid"></div>
+            <div class="legend">
+                <div class="legend-item"><div class="legend-box status-2"></div> Answered</div>
+                <div class="legend-item"><div class="legend-box status-1"></div> Not Answered</div>
+                <div class="legend-item"><div class="legend-box status-0"></div> Not Visited</div>
+                <div class="legend-item"><div class="legend-box status-3"></div> Marked</div>
+                <div class="legend-item"><div class="legend-box status-4"></div> Ans & Marked</div>
+            </div>
+            <div style="padding: 15px;">
+                <button class="btn btn-submit btn-submit-desktop" onclick="showSubmitConfirm()">SUBMIT EXAM</button>
+            </div>
+        </div>
+        
+    </div>
+</div>
+
+<!-- Custom Confirmation Modal -->
+<div class="modal-overlay" id="confirm-modal">
+    <div class="modal-content">
+        <h2>Submit Exam?</h2>
+        <p>Are you sure you want to submit? You will not be able to change your answers.</p>
+        <p id="unanswered-warning" style="color: var(--color-not-answered); margin-top: 10px; font-weight: bold; display: none;"></p>
+        <div class="modal-actions">
+            <button class="btn btn-prev" onclick="closeSubmitConfirm()">No, Go Back</button>
+            <button class="btn btn-submit" style="width: auto; margin-top: 0; padding: 10px 20px;" onclick="submitExam()">Yes, Submit</button>
+        </div>
+    </div>
+</div>
+
+<!-- VIEW 3: Results & Review -->
+<div id="view-results" class="view">
+    <div class="results-container">
+        <h1 style="color: var(--primary-cyan); font-size: 2.2rem; margin-bottom: 20px;">Exam Submitted Successfully</h1>
+        
+        <div class="result-grid">
+            <div class="stat-box st-score">
+                <div>Final Score</div>
+                <h3 id="res-score">0.00</h3>
+                <div style="color: var(--text-secondary); font-size: 0.9rem;" id="out-of-text">(Out of 100)</div>
+            </div>
+            <div class="stat-box st-correct">
+                <h3 id="res-correct">0</h3>
+                <div>Correct</div>
+            </div>
+            <div class="stat-box st-wrong">
+                <h3 id="res-wrong">0</h3>
+                <div>Incorrect</div>
+            </div>
+        </div>
+        
+        <p style="font-size: 1.1rem; color: var(--text-secondary); margin-bottom: 25px;">Unattempted Questions: <strong id="res-unattempted" style="color: #fff;">0</strong></p>
+        
+        <div style="display: flex; gap: 15px; justify-content: center; flex-wrap: wrap;" id="post-exam-actions">
+            <button class="btn btn-save" onclick="showDetailedReview()">View Detailed Review</button>
+            <button class="btn btn-prev" onclick="location.reload()">Restart Quiz</button>
+        </div>
+        
+        <!-- 3-Section Tabbed Review -->
+        <div id="detailed-review-section">
+            <h2 style="margin-bottom: 20px; border-bottom: 1px solid var(--border-color); padding-bottom: 10px;">Test Review</h2>
+            
+            <div class="review-tabs">
+                <button class="tab-btn" data-tab="correct" onclick="switchTab('correct')">Correct (<span id="tab-count-correct">0</span>)</button>
+                <button class="tab-btn" data-tab="wrong" onclick="switchTab('wrong')">Incorrect (<span id="tab-count-wrong">0</span>)</button>
+                <button class="tab-btn" data-tab="unattempted" onclick="switchTab('unattempted')">Unattempted (<span id="tab-count-unattempted">0</span>)</button>
+            </div>
+            
+            <div id="review-content-correct" class="tab-content"></div>
+            <div id="review-content-wrong" class="tab-content"></div>
+            <div id="review-content-unattempted" class="tab-content"></div>
+        </div>
+        
+    </div>
+</div>
+
+<script>
+const baseQuizData = [
+    // ================= 44 FUNDAMENTAL RIGHTS & WRITS MCQS (Q1 - Q44) =================
+    // Block 1 (0, 1, 2, 3)
+    // 1 (a: 0)
+    {
+        qE: "Which Part and Articles of the Indian Constitution enshrine the Fundamental Rights?",
+        qT: "இந்திய அரசியலமைப்பின் எந்தப் பகுதி மற்றும் பிரிவுகள் அடிப்படை உரிமைகளை உள்ளடக்கியுள்ளன?",
+        oE: ["Part III, Articles 12–35", "Part IV, Articles 36–51", "Part II, Articles 5–11", "Part IVA, Article 51A"],
+        oT: ["பகுதி III, பிரிவுகள் 12–35", "பகுதி IV, பிரிவுகள் 36–51", "பகுதி II, பிரிவுகள் 5–11", "பகுதி IVA, பிரிவு 51A"],
+        a: 0,
+        exp: "Fundamental Rights are enshrined in Part III of the Constitution from Articles 12 to 35."
+    },
+    // 2 (a: 1)
+    {
+        qE: "Which Part of the Indian Constitution is described as the 'Magna Carta of India'?",
+        qT: "இந்திய அரசியலமைப்பின் எந்தப் பகுதி 'இந்தியாவின் மாக்னா கார்ட்டா' என்று விவரிக்கப்படுகிறது?",
+        oE: ["Part II", "Part III", "Part IV", "Part XII"],
+        oT: ["பகுதி II", "பகுதி III", "பகுதி IV", "பகுதி XII"],
+        a: 1,
+        exp: "Part III of the Constitution is described as the Magna Carta of India, named after the 1215 Charter of Rights issued by King John of England."
+    },
+    // 3 (a: 2)
+    {
+        qE: "From which country's constitution were the Fundamental Rights in India borrowed?",
+        qT: "இந்திய அரசியலமைப்பில் உள்ள அடிப்படை உரிமைகள் எந்த நாட்டின் அரசியலமைப்பிலிருந்து பெறப்பட்டன?",
+        oE: ["Irish Constitution", "British Constitution", "USA Constitution", "USSR Constitution"],
+        oT: ["அயர்லாந்து அரசியலமைப்பு", "பிரிட்டிஷ் அரசியலமைப்பு", "அமெரிக்க அரசியலமைப்பு", "சோவியத் யூனியன் அரசியலமைப்பு"],
+        a: 2,
+        exp: "Fundamental Rights were borrowed from the USA Constitution."
+    },
+    // 4 (a: 3)
+    {
+        qE: "Which combination of provisions is called the 'Conscience of the Constitution'?",
+        qT: "பின்வரும் எந்த இரு கூறுகளின் இணைப்பு 'அரசியலமைப்பின் மனசாட்சி' என்று அழைக்கப்படுகிறது?",
+        oE: ["Fundamental Rights and Fundamental Duties", "Preamble and Fundamental Duties", "Writs and Statutory Rights", "Fundamental Rights and Directive Principles of State Policy"],
+        oT: ["அடிப்படை உரிமைகள் மற்றும் அடிப்படைக் கடமைகள்", "முகவுரை மற்றும் அடிப்படைக் கடமைகள்", "நீதிப்பேராணைகள் மற்றும் சட்டப்பூர்வ உரிமைகள்", "அடிப்படை உரிமைகள் மற்றும் அரசு நெறிமுறைக் கோட்பாடுகள்"],
+        a: 3,
+        exp: "According to Granville Austin, the combination of Fundamental Rights and Directive Principles of State Policy is the 'Conscience of the Constitution'."
+    },
+
+    // Block 2 (2, 0, 3, 1)
+    // 5 (a: 2)
+    {
+        qE: "Which of the following is classified as a 'Civil Right' rather than a 'Legal Right' or 'Fundamental Right'?",
+        qT: "பின்வருவனவற்றில் எது 'குடிமை உரிமையாக' வகைப்படுத்தப்பட்டுள்ளது?",
+        oE: ["Right to Property", "Right to Information", "Right to Vote", "Right to Equality"],
+        oT: ["சொத்துரிமை", "தகவல் அறியும் உரிமை", "வாக்களிக்கும் உரிமை", "சமத்துவ உரிமை"],
+        a: 2,
+        exp: "Right to Vote is classified as a Civil Right, while Right to Property and Right to Information are Legal Rights."
+    },
+    // 6 (a: 0)
+    {
+        qE: "Which Article defines the term 'State' as used in Part III of the Indian Constitution?",
+        qT: "இந்திய அரசியலமைப்பின் பகுதி III-இல் பயன்படுத்தப்படும் 'அரசு' என்ற சொல்லை வரையறுக்கும் பிரிவு எது?",
+        oE: ["Article 12", "Article 13", "Article 14", "Article 36"],
+        oT: ["பிரிவு 12", "பிரிவு 13", "பிரிவு 14", "பிரிவு 36"],
+        a: 0,
+        exp: "Article 12 defines the term 'State' for the purposes of Part III (Fundamental Rights)."
+    },
+    // 7 (a: 3)
+    {
+        qE: "Which Article declares that all laws inconsistent with or in derogation of any of the Fundamental Rights shall be void?",
+        qT: "அடிப்படை உரிமைகளுக்கு முரணான அனைத்துச் சட்டங்களும் செல்லாது என அறிவிக்கும் பிரிவு எது?",
+        oE: ["Article 12", "Article 14", "Article 32", "Article 13"],
+        oT: ["பிரிவு 12", "பிரிவு 14", "பிரிவு 32", "பிரிவு 13"],
+        a: 3,
+        exp: "Article 13 declares that any law inconsistent with or in derogation of Fundamental Rights shall be void."
+    },
+    // 8 (a: 1)
+    {
+        qE: "Which two concepts are combined in Article 14 of the Indian Constitution?",
+        qT: "இந்திய அரசியலமைப்பின் பிரிவு 14-இல் இணைக்கப்பட்டுள்ள இரு கருத்துகள் யாவை?",
+        oE: ["Abolition of untouchability and titles", "Equality before law and Equal protection of laws", "Freedom of speech and assembly", "Protection of life and personal liberty"],
+        oT: ["தீண்டாமை மற்றும் பட்டங்கள் ஒழிப்பு", "சட்டத்தின் முன் சமத்துவம் மற்றும் சட்டங்களின் சம பாதுகாப்பு", "பேச்சு மற்றும் கூடும் சுதந்திரம்", "உயிர் மற்றும் தனிப்பட்ட சுதந்திரப் பாதுகாப்பு"],
+        a: 1,
+        exp: "Article 14 guarantees Equality before law (British Constitution) and Equal Protection of Laws (USA Constitution)."
+    },
+
+    // Block 3 (1, 3, 0, 2)
+    // 9 (a: 1)
+    {
+        qE: "Article 15 prohibits discrimination strictly on which five grounds?",
+        qT: "பிரிவு 15 எந்த ஐந்து அடிப்படையில் பாகுபாடு காட்டுவதைத் தடை செய்கிறது?",
+        oE: ["Religion, language, caste, income, or residence", "Religion, race, caste, sex, or place of birth", "Religion, race, language, sex, or education", "Race, caste, wealth, sex, or descent"],
+        oT: ["மதம், மொழி, சாதி, வருமானம் அல்லது வசிப்பிடம்", "மதம், இனம், சாதி, பாலினம் அல்லது பிறப்பிடம்", "மதம், இனம், மொழி, பாலினம் அல்லது கல்வி", "இனம், சாதி, செல்வம், பாலினம் அல்லது வம்சாவளி"],
+        a: 1,
+        exp: "Article 15 prohibits discrimination on grounds of religion, race, caste, sex, or place of birth."
+    },
+    // 10 (a: 3)
+    {
+        qE: "Which clause of Article 15 allows special provisions for Economically Weaker Sections (EWS)?",
+        qT: "பொருளாதாரத்தில் பின்தங்கிய பிரிவினருக்குச் சிறப்பு ஏற்பாடுகளைச் செய்ய அனுமதிக்கும் பிரிவு 15-இன் உட்பிரிவு எது?",
+        oE: ["Article 15(1)", "Article 15(2)", "Article 15(3)", "Article 15(6)"],
+        oT: ["பிரிவு 15(1)", "பிரிவு 15(2)", "பிரிவு 15(3)", "பிரிவு 15(6)"],
+        a: 3,
+        exp: "Article 15(6) provides special provisions for EWS, while Article 15(3) provides special provisions for women and children."
+    },
+    // 11 (a: 0)
+    {
+        qE: "Which clause of Article 16 provides for reservation in public employment for SC, ST, and OBC?",
+        qT: "பொது வேலைவாய்ப்பில் SC, ST மற்றும் OBC பிரிவினருக்கான இடஒதுக்கீட்டை வழங்கும் பிரிவு 16-இன் உட்பிரிவு எது?",
+        oE: ["Article 16(4)", "Article 16(6)", "Article 16(1)", "Article 16(2)"],
+        oT: ["பிரிவு 16(4)", "பிரிவு 16(6)", "பிரிவு 16(1)", "பிரிவு 16(2)"],
+        a: 0,
+        exp: "Article 16(4) provides reservation for SC, ST, and OBC, while Article 16(6) provides reservation for EWS."
+    },
+    // 12 (a: 2)
+    {
+        qE: "Which Article of the Indian Constitution provides for the 'Abolition of Titles'?",
+        qT: "'பட்டங்கள் ஒழிப்பு' பற்றி கூறும் இந்திய அரசியலமைப்புப் பிரிவு எது?",
+        oE: ["Article 16", "Article 17", "Article 18", "Article 19"],
+        oT: ["பிரிவு 16", "பிரிவு 17", "பிரிவு 18", "பிரிவு 19"],
+        a: 2,
+        exp: "Article 18 provides for the Abolition of titles, while Article 17 deals with Abolition of Untouchability."
+    },
+
+    // Block 4 (3, 2, 1, 0)
+    // 13 (a: 3)
+    {
+        qE: "Which sub-clause of Article 19 guarantees the freedom to practise any profession?",
+        qT: "எந்தவொரு தொழிலையும் மேற்கொள்ளும் சுதந்திரத்தை உறுதி செய்யும் பிரிவு 19-இன் உட்பிரிவு எது?",
+        oE: ["Article 19(1)(b)", "Article 19(1)(d)", "Article 19(1)(e)", "Article 19(1)(g)"],
+        oT: ["பிரிவு 19(1)(b)", "பிரிவு 19(1)(d)", "பிரிவு 19(1)(e)", "பிரிவு 19(1)(g)"],
+        a: 3,
+        exp: "Under Article 19(1): (a) Speech & expression, (b) Assembly, (c) Association, (d) Movement, (e) Residence, (f) Property (abolished), (g) Profession."
+    },
+    // 14 (a: 2)
+    {
+        qE: "Which sub-clause of Article 19 guarantees the freedom to form associations?",
+        qT: "சங்கங்கள் அமைக்கும் சுதந்திரத்தை உறுதி செய்யும் பிரிவு 19-இன் உட்பிரிவு எது?",
+        oE: ["Article 19(1)(a)", "Article 19(1)(b)", "Article 19(1)(c)", "Article 19(1)(d)"],
+        oT: ["பிரிவு 19(1)(a)", "பிரிவு 19(1)(b)", "பிரிவு 19(1)(c)", "பிரிவு 19(1)(d)"],
+        a: 2,
+        exp: "Article 19(1)(c) guarantees freedom of association."
+    },
+    // 15 (a: 1)
+    {
+        qE: "In which Part and Article was the Right to Property placed as a legal right after the 44th Amendment Act, 1978?",
+        qT: "1978-ஆம் ஆண்டின் 44வது திருத்தச் சட்டத்திற்குப் பிறகு சொத்துரிமை எந்தப் பகுதி மற்றும் பிரிவில் சட்ட உரிமையாக வைக்கப்பட்டது?",
+        oE: ["Part XI, Article 300", "Part XII, Article 300-A", "Part IV, Article 44", "Part III, Article 31-A"],
+        oT: ["பகுதி XI, பிரிவு 300", "பகுதி XII, பிரிவு 300-A", "பகுதி IV, பிரிவு 44", "பகுதி III, பிரிவு 31-A"],
+        a: 1,
+        exp: "After abolishing Articles 19(1)(f) and 31, Right to Property was made a legal right under Article 300-A in Part XII."
+    },
+    // 16 (a: 0)
+    {
+        qE: "Which Article guarantees the 'Protection of life and personal liberty'?",
+        qT: "'உயிர் மற்றும் தனிப்பட்ட சுதந்திரப் பாதுகாப்பை' உறுதி செய்யும் பிரிவு எது?",
+        oE: ["Article 21", "Article 20", "Article 22", "Article 23"],
+        oT: ["பிரிவு 21", "பிரிவு 20", "பிரிவு 22", "பிரிவு 23"],
+        a: 0,
+        exp: "Article 21 guarantees protection of life and personal liberty."
+    },
+
+    // Block 5 (0, 2, 1, 3)
+    // 17 (a: 0)
+    {
+        qE: "In which year did the Right to Education (RTE) Act, 2009 come into force?",
+        qT: "கல்வி உரிமைச் சட்டம் (RTE) 2009 எந்த ஆண்டு நடைமுறைக்கு வந்தது?",
+        oE: ["2010", "2002", "2005", "2009"],
+        oT: ["2010", "2002", "2005", "2009"],
+        a: 0,
+        exp: "The Right to Education Act was passed in 2009 and came into force in 2010."
+    },
+    // 18 (a: 2)
+    {
+        qE: "In which year was the Right to Information (RTI) Act enacted?",
+        qT: "தகவல் அறியும் உரிமைச் சட்டம் (RTI) எந்த ஆண்டு இயற்றப்பட்டது?",
+        oE: ["2002", "2009", "2005", "2010"],
+        oT: ["2002", "2009", "2005", "2010"],
+        a: 2,
+        exp: "The Right to Information (RTI) Act was enacted in 2005."
+    },
+    // 19 (a: 1)
+    {
+        qE: "Which Article prohibits traffic in human beings and forced labour?",
+        qT: "மனித கடத்தல் மற்றும் கட்டாய உழைப்பைத் தடை செய்யும் பிரிவு எது?",
+        oE: ["Article 22", "Article 23", "Article 24", "Article 25"],
+        oT: ["பிரிவு 22", "பிரிவு 23", "பிரிவு 24", "பிரிவு 25"],
+        a: 1,
+        exp: "Article 23 prohibits traffic in human beings and forced labour."
+    },
+    // 20 (a: 3)
+    {
+        qE: "Which Article prohibits the employment of children in factories and hazardous work?",
+        qT: "தொழிற்சாலைகள் போன்றவற்றில் குழந்தைகளைப் பணியமர்த்துவதைத் தடை செய்யும் பிரிவு எது?",
+        oE: ["Article 21A", "Article 22", "Article 23", "Article 24"],
+        oT: ["பிரிவு 21A", "பிரிவு 22", "பிரிவு 23", "பிரிவு 24"],
+        a: 3,
+        exp: "Article 24 prohibits the employment of children in factories, etc."
+    },
+
+    // Block 6 (1, 0, 3, 2)
+    // 21 (a: 1)
+    {
+        qE: "Which Article guarantees freedom of conscience and the free profession, practice, and propagation of religion?",
+        qT: "மனசாட்சி சுதந்திரம் மற்றும் மதத்தைத் தடையின்றிப் பின்பற்றவும் பரப்பவும் உரிமை வழங்கும் பிரிவு எது?",
+        oE: ["Article 26", "Article 25", "Article 27", "Article 28"],
+        oT: ["பிரிவு 26", "பிரிவு 25", "பிரிவு 27", "பிரிவு 28"],
+        a: 1,
+        exp: "Article 25 guarantees freedom of conscience and free profession, practice, and propagation of religion."
+    },
+    // 22 (a: 0)
+    {
+        qE: "Which Article provides the freedom to manage religious affairs?",
+        qT: "மத விவகாரங்களை நிர்வகிக்கும் சுதந்திரத்தை வழங்கும் பிரிவு எது?",
+        oE: ["Article 26", "Article 25", "Article 27", "Article 28"],
+        oT: ["பிரிவு 26", "பிரிவு 25", "பிரிவு 27", "பிரிவு 28"],
+        a: 0,
+        exp: "Article 26 guarantees freedom to manage religious affairs."
+    },
+    // 23 (a: 3)
+    {
+        qE: "Which Article grants freedom as to payment of taxes for the promotion of any particular religion?",
+        qT: "குறிப்பிட்ட எந்தவொரு மதத்தையும் மேம்படுத்துவதற்காக வரி செலுத்துவதிலிருந்து சுதந்திரம் வழங்கும் பிரிவு எது?",
+        oE: ["Article 25", "Article 26", "Article 28", "Article 27"],
+        oT: ["பிரிவு 25", "பிரிவு 26", "பிரிவு 28", "பிரிவு 27"],
+        a: 3,
+        exp: "Article 27 deals with freedom as to payment of taxes for promotion of any particular religion."
+    },
+    // 24 (a: 2)
+    {
+        qE: "Which Article provides freedom as to attendance at religious instruction or religious worship in certain educational institutions?",
+        qT: "குறிப்பிட்ட கல்வி நிறுவனங்களில் மத போதனை அல்லது மத வழிபாட்டில் கலந்துகொள்வது குறித்த சுதந்திரத்தை வழங்கும் பிரிவு எது?",
+        oE: ["Article 26", "Article 27", "Article 28", "Article 29"],
+        oT: ["பிரிவு 26", "பிரிவு 27", "பிரிவு 28", "பிரிவு 29"],
+        a: 2,
+        exp: "Article 28 guarantees freedom as to attendance at religious instruction or worship in certain educational institutions."
+    },
+
+    // Block 7 (3, 1, 2, 0)
+    // 25 (a: 3)
+    {
+        qE: "Which Article specifically protects the interests of minorities?",
+        qT: "சிறுபான்மையினரின் நலன்களைப் பாதுகாப்பது குறித்த பிரிவு எது?",
+        oE: ["Article 27", "Article 28", "Article 30", "Article 29"],
+        oT: ["பிரிவு 27", "பிரிவு 28", "பிரிவு 30", "பிரிவு 29"],
+        a: 3,
+        exp: "Article 29 deals with the protection of interests of minorities."
+    },
+    // 26 (a: 1)
+    {
+        qE: "Which Article grants minorities the right to establish and administer educational institutions?",
+        qT: "சிறுபான்மையினர் கல்வி நிறுவனங்களை நிறுவி நிர்வகிக்கும் உரிமையை வழங்கும் பிரிவு எது?",
+        oE: ["Article 29", "Article 30", "Article 28", "Article 32"],
+        oT: ["பிரிவு 29", "பிரிவு 30", "பிரிவு 28", "பிரிவு 32"],
+        a: 1,
+        exp: "Article 30 grants minorities the right to establish and administer educational institutions."
+    },
+    // 27 (a: 2)
+    {
+        qE: "Which Article provides for restrictions on Fundamental Rights while martial law is in force in any area?",
+        qT: "எந்தவொரு பகுதியிலும் ராணுவச் சட்டம் நடைமுறையில் இருக்கும்போது அடிப்படை உரிமைகள் மீதான கட்டுப்பாடுகளைக் கூறும் பிரிவு எது?",
+        oE: ["Article 32", "Article 33", "Article 34", "Article 35"],
+        oT: ["பிரிவு 32", "பிரிவு 33", "பிரிவு 34", "பிரிவு 35"],
+        a: 2,
+        exp: "Article 34 deals with restrictions on rights conferred by Part III while martial law is in force in any area."
+    },
+    // 28 (a: 0)
+    {
+        qE: "Under which Articles can the Supreme Court and High Courts issue writs respectively?",
+        qT: "உச்ச நீதிமன்றம் மற்றும் உயர் நீதிமன்றங்கள் முறையே எந்தப் பிரிவுகளின் கீழ் நீதிப்பேராணைகளைப் பிறப்பிக்க முடியும்?",
+        oE: ["Article 32 and Article 226", "Article 226 and Article 32", "Article 32 and Article 34", "Article 13 and Article 226"],
+        oT: ["பிரிவு 32 மற்றும் பிரிவு 226", "பிரிவு 226 மற்றும் பிரிவு 32", "பிரிவு 32 மற்றும் பிரிவு 34", "பிரிவு 13 மற்றும் பிரிவு 226"],
+        a: 0,
+        exp: "The Supreme Court issues writs under Article 32 and High Courts issue writs under Article 226."
+    },
+
+    // Block 8 (2, 3, 0, 1)
+    // 29 (a: 2)
+    {
+        qE: "What is the literal meaning of the writ 'Habeas Corpus'?",
+        qT: "'ஆட்கொணர்வு நீதிப்பேராணை' (Habeas Corpus) என்பதன் நேரடிப் பொருள் என்ன?",
+        oE: ["We command", "To certify", "To have the body of", "By what warrant"],
+        oT: ["நாம் கட்டளையிடுகிறோம்", "சான்றளிக்க", "உடலை ஆஜர்படுத்த", "எந்த அதிகாரத்தின் கீழ்"],
+        a: 2,
+        exp: "Habeas Corpus means 'to have the body of', requiring a detained or imprisoned person to be physically brought before the court."
+    },
+    // 30 (a: 3)
+    {
+        qE: "Which writ literally means 'we command' and is issued to a public official or body asking them to perform their refused duty?",
+        qT: "'நாம் கட்டளையிடுகிறோம்' என்ற பொருளைக் கொண்டு, கடமையைச் செய்ய மறுக்கும் பொது அதிகாரிக்கு பிறப்பிக்கப்படும் நீதிப்பேராணை எது?",
+        oE: ["Habeas Corpus", "Certiorari", "Quo Warranto", "Mandamus"],
+        oT: ["ஹேபியஸ் கார்பஸ்", "செர்ஷியோராரி", "குவோ வாரண்டோ", "மாண்டமஸ்"],
+        a: 3,
+        exp: "Mandamus means 'we command' and directs public officials, bodies, tribunals, or governments to perform duties they refused to perform."
+    },
+    // 31 (a: 0)
+    {
+        qE: "Which writ is issued by the Supreme Court or High Courts to stop lower courts or tribunals from exceeding their jurisdiction?",
+        qT: "கீழமை நீதிமன்றங்கள் அல்லது தீர்ப்பாயங்கள் தங்கள் அதிகார வரம்பை மீறிச் செயல்படுவதைத் தடுக்க பிறப்பிக்கப்படும் நீதிப்பேராணை எது?",
+        oE: ["Prohibition", "Mandamus", "Habeas Corpus", "Quo Warranto"],
+        oT: ["தடையுறுத்தும் நீதிப்பேராணை", "செயலுறுத்தும் நீதிப்பேராணை", "ஆட்கொணர்வு நீதிப்பேராணை", "தகுதி வினவும் நீதிப்பேராணை"],
+        a: 0,
+        exp: "The writ of Prohibition forbids lower courts, tribunals, magistrates, or commissions from exceeding their jurisdiction or acting against natural justice."
+    },
+    // 32 (a: 1)
+    {
+        qE: "Which writ literally means 'to certify' and is used by a higher court to transfer a pending case or quash an order of a lower court?",
+        qT: "'சான்றளிக்க' என்ற பொருளைக் கொண்டு, கீழமை நீதிமன்றத்தின் வழக்கை மாற்றவோ அல்லது தீர்ப்பை ரத்து செய்யவோ பிறப்பிக்கப்படும் நீதிப்பேராணை எது?",
+        oE: ["Prohibition", "Certiorari", "Mandamus", "Quo Warranto"],
+        oT: ["தடையுறுத்தும் நீதிப்பேராணை", "நெறிமுறைக் கேட்கும் நீதிப்பேராணை", "செயலுறுத்தும் நீதிப்பேராணை", "தகுதி வினவும் நீதிப்பேராணை"],
+        a: 1,
+        exp: "Certiorari means 'to certify' and orders moving a suit from an inferior court to a superior court or quashing its order."
+    },
+
+    // Block 9 (0, 3, 2, 1)
+    // 33 (a: 0)
+    {
+        qE: "Which writ means 'by what warrant' and stops the usurpation of a public office by an unauthorized person?",
+        qT: "'எந்த அதிகாரத்தின் கீழ்' என்ற பொருளைக் கொண்டு, தகுதியற்றவர் பொதுப் பதவியை அபகரிப்பதைத் தடுக்கும் நீதிப்பேராணை எது?",
+        oE: ["Quo Warranto", "Certiorari", "Prohibition", "Habeas Corpus"],
+        oT: ["குவோ வாரண்டோ", "செர்ஷியோராரி", "புரோஹிபிஷன்", "ஹேபியஸ் கார்பஸ்"],
+        a: 0,
+        exp: "Quo Warranto ('by what warrant') enquires into the legality of a person's claim to a public office."
+    },
+    // 34 (a: 3)
+    {
+        qE: "Which institution is recognised as the 'Custodian of Fundamental Rights' in India?",
+        qT: "இந்தியாவில் 'அடிப்படை உரிமைகளின் பாதுகாவலர்' என அங்கீகரிக்கப்படும் அமைப்பு எது?",
+        oE: ["Parliament", "President of India", "Election Commission", "Supreme Court"],
+        oT: ["நாடாளுமன்றம்", "இந்தியக் குடியரசுத் தலைவர்", "தேர்தல் ஆணையம்", "உச்ச நீதிமன்றம்"],
+        a: 3,
+        exp: "The Supreme Court is the Custodian of Fundamental Rights."
+    },
+    // 35 (a: 2)
+    {
+        qE: "Which Article provides for the automatic suspension of the six freedoms under Article 19 during a National Emergency?",
+        qT: "தேசிய அவசரநிலையின் போது பிரிவு 19-இன் கீழ் உள்ள ஆறு சுதந்திரங்கள் தானாகவே இடைநீக்கம் செய்யப்படுவதைக் கூறும் பிரிவு எது?",
+        oE: ["Article 352", "Article 356", "Article 358", "Article 359"],
+        oT: ["பிரிவு 352", "பிரிவு 356", "பிரிவு 358", "பிரிவு 359"],
+        a: 2,
+        exp: "Under Article 358, the six freedoms under Article 19 are automatically suspended during a national emergency."
+    },
+    // 36 (a: 1)
+    {
+        qE: "Under which Article can the President suspend the right to move any court for the enforcement of Fundamental Rights during an emergency?",
+        qT: "அவசரநிலையின் போது அடிப்படை உரிமைகளுக்காக நீதிமன்றத்தை அணுகும் உரிமையைக் குடியரசுத் தலைவர் எந்தப் பிரிவின் கீழ் இடைநீக்கம் செய்யலாம்?",
+        oE: ["Article 358", "Article 359", "Article 32", "Article 34"],
+        oT: ["பிரிவு 358", "பிரிவு 359", "பிரிவு 32", "பிரிவு 34"],
+        a: 1,
+        exp: "Under Article 359, the President can suspend the right to move any court (except Articles 20 and 21)."
+    },
+
+    // Block 10 (1, 2, 0, 3)
+    // 37 (a: 1)
+    {
+        qE: "Which three Articles of the Indian Constitution are collectively known as the 'Golden Trinity'?",
+        qT: "இந்திய அரசியலமைப்பின் எந்த மூன்று பிரிவுகள் கூட்டாக 'பொன் முக்கோணம்' (Golden Trinity) என்று அழைக்கப்படுகின்றன?",
+        oE: ["Articles 15, 16, and 17", "Articles 14, 19, and 21", "Articles 19, 20, and 21", "Articles 14, 21, and 32"],
+        oT: ["பிரிவுகள் 15, 16 மற்றும் 17", "பிரிவுகள் 14, 19 மற்றும் 21", "பிரிவுகள் 19, 20 மற்றும் 21", "பிரிவுகள் 14, 21 மற்றும் 32"],
+        a: 1,
+        exp: "Articles 14, 19, and 21 are famously known as the Golden Trinity of the Indian Constitution."
+    },
+    // 38 (a: 2)
+    {
+        qE: "In which year was the 'Right to Access Internet' recognised as a Fundamental Right under Article 19(1)(a)?",
+        qT: "பிரிவு 19(1)(a)-இன் கீழ் 'இணையத்தை அணுகும் உரிமை' எந்த ஆண்டு அடிப்படை உரிமையாக அறிவிக்கப்பட்டது?",
+        oE: ["2017", "2018", "2020", "2022"],
+        oT: ["2017", "2018", "2020", "2022"],
+        a: 2,
+        exp: "Right to Access Internet under Article 19(1)(a) was declared a Fundamental Right in 2020."
+    },
+    // 39 (a: 0)
+    {
+        qE: "Under which Article of the Indian Constitution is the 'Right to be Forgotten' covered?",
+        qT: "'மறக்கப்படுவதற்கான உரிமை' இந்திய அரசியலமைப்பின் எந்தப் பிரிவின் கீழ் வருகிறது?",
+        oE: ["Article 21", "Article 19", "Article 14", "Article 32"],
+        oT: ["பிரிவு 21", "பிரிவு 19", "பிரிவு 14", "பிரிவு 32"],
+        a: 0,
+        exp: "The Right to be Forgotten falls under Article 21."
+    },
+    // 40 (a: 3)
+    {
+        qE: "Which landmark Supreme Court case is associated with the 'Right to Privacy'?",
+        qT: "'தனியுரிமைக்கான உரிமை' தொடர்பான முக்கிய உச்ச நீதிமன்ற வழக்கு எது?",
+        oE: ["Kesavananda Bharati Case", "Maneka Gandhi Case", "Golaknath Case", "Puttaswamy Case"],
+        oT: ["கேசவானந்த பாரதி வழக்கு", "மேனகா காந்தி வழக்கு", "கோலக்நாத் வழக்கு", "புட்டசாமி வழக்கு"],
+        a: 3,
+        exp: "The Puttaswamy Case is related to the Right to Privacy, while Maneka Gandhi vs Union of India is related to the Right to Personal Liberty."
+    },
+
+    // Block 11 (2, 0, 1, 3)
+    // 41 (a: 2)
+    {
+        qE: "Which landmark Supreme Court case is specifically linked to the 'Right to Personal Liberty'?",
+        qT: "'தனிப்பட்ட சுதந்திர உரிமை' தொடர்பான முக்கிய உச்ச நீதிமன்ற வழக்கு எது?",
+        oE: ["Puttaswamy Case", "Kesavananda Bharati Case", "Maneka Gandhi vs Union of India", "Minerva Mills Case"],
+        oT: ["புட்டசாமி வழக்கு", "கேசவானந்த பாரதி வழக்கு", "மேனகா காந்தி எதிர் இந்திய ஒன்றியம்", "மினர்வா மில்ஸ் வழக்கு"],
+        a: 2,
+        exp: "Maneka Gandhi vs Union of India is related to the Right to Personal Liberty."
+    },
+    // 42 (a: 0)
+    {
+        qE: "In which 1973 case did the Supreme Court hold that a Constitutional Amendment can be challenged if it violates a Fundamental Right?",
+        qT: "அடிப்படை உரிமையை மீறினால் அரசியலமைப்புத் திருத்தத்தை எதிர்த்து வழக்குத் தொடரலாம் என உச்ச நீதிமன்றம் எந்த 1973 வழக்கில் தீர்ப்பளித்தது?",
+        oE: ["Kesavananda Bharati Case", "Puttaswamy Case", "Maneka Gandhi Case", "Berubari Case"],
+        oT: ["கேசவானந்த பாரதி வழக்கு", "புட்டசாமி வழக்கு", "மேனகா காந்தி வழக்கு", "பெருபாரி வழக்கு"],
+        a: 0,
+        exp: "In the Kesavananda Bharati Case (1973), the Supreme Court held that a constitutional amendment can be challenged if it violates a Fundamental Right."
+    },
+    // 43 (a: 1)
+    {
+        qE: "Which two Articles CANNOT be suspended even during a National Emergency?",
+        qT: "தேசிய அவசரநிலையின் போதும் இடைநீக்கம் செய்ய முடியாத இரு பிரிவுகள் எவை?",
+        oE: ["Articles 14 and 19", "Articles 20 and 21", "Articles 19 and 22", "Articles 21 and 32"],
+        oT: ["பிரிவுகள் 14 மற்றும் 19", "பிரிவுகள் 20 மற்றும் 21", "பிரிவுகள் 19 மற்றும் 22", "பிரிவுகள் 21 மற்றும் 32"],
+        a: 1,
+        exp: "Articles 20 and 21 cannot be suspended during a National Emergency."
+    },
+    // 44 (a: 3)
+    {
+        qE: "Who described Article 32 as the 'Heart and Soul of the Constitution'?",
+        qT: "பிரிவு 32-ஐ 'அரசியலமைப்பின் இதயமும் ஆன்மாவும்' என்று வர்ணித்தவர் யார்?",
+        oE: ["Granville Austin", "K. T. Shah", "Jawaharlal Nehru", "Dr. B. R. Ambedkar"],
+        oT: ["கிரான்வில் ஆஸ்டின்", "கே. டி. ஷா", "ஜவஹர்லால் நேரு", "டாக்டர் பி. ஆர். அம்பேத்கர்"],
+        a: 3,
+        exp: "Dr. B. R. Ambedkar called Article 32 the Heart and Soul of the Constitution."
+    },
+
+    // ================= 20 DIRECTIVE PRINCIPLES OF STATE POLICY MCQS (Q45 - Q64) =================
+    // Block 12 (3, 0, 2, 1)
+    // 45 (a: 3)
+    {
+        qE: "From which country's constitution were the Directive Principles of State Policy (Part IV) borrowed?",
+        qT: "அரசு நெறிமுறைக் கோட்பாடுகள் (பகுதி IV) எந்த நாட்டின் அரசியலமைப்பிலிருந்து பெறப்பட்டன?",
+        oE: ["USA Constitution", "USSR Constitution", "British Constitution", "Irish Constitution"],
+        oT: ["அமெரிக்க அரசியலமைப்பு", "சோவியத் யூனியன் அரசியலமைப்பு", "பிரிட்டிஷ் அரசியலமைப்பு", "அயர்லாந்து அரசியலமைப்பு"],
+        a: 3,
+        exp: "DPSP (Part IV) were borrowed from the Irish Constitution and are designed to create a welfare state."
+    },
+    // 46 (a: 0)
+    {
+        qE: "Who remarked that 'DPSP are like a bank cheque that is payable at the Bank's convenience'?",
+        qT: "'அரசு நெறிமுறைக் கோட்பாடுகள் வங்கியின் வசதிக்கேற்பப் பணமாக்கப்படும் காசோலை போன்றவை' என்று கூறியவர் யார்?",
+        oE: ["K. T. Shah", "Dr. B. R. Ambedkar", "Granville Austin", "Swaran Singh"],
+        oT: ["கே. டி. ஷா", "டாக்டர் பி. ஆர். அம்பேத்கர்", "கிரான்வில் ஆஸ்டின்", "சுவரன் சிங்"],
+        a: 0,
+        exp: "K. T. Shah described DPSP as a cheque payable at the bank's convenience, while Dr. B. R. Ambedkar called them a 'Novel feature' of our Constitution."
+    },
+    // 47 (a: 2)
+    {
+        qE: "Which Article directs the State to promote 'Equal justice and free legal aid'?",
+        qT: "'சம நீதி மற்றும் இலவச சட்ட உதவி' வழங்க அரசிற்கு வழிகாட்டும் பிரிவு எது?",
+        oE: ["Article 38", "Article 39", "Article 39A", "Article 40"],
+        oT: ["பிரிவு 38", "பிரிவு 39", "பிரிவு 39A", "பிரிவு 40"],
+        a: 2,
+        exp: "Article 39A provides for equal justice and free legal aid."
+    },
+    // 48 (a: 1)
+    {
+        qE: "Which Article under DPSP provides for the 'Organization of village panchayats'?",
+        qT: "'கிராம பஞ்சாயத்துகளை அமைத்தல்' பற்றி கூறும் அரசு நெறிமுறைக் கோட்பாடு பிரிவு எது?",
+        oE: ["Article 39", "Article 40", "Article 41", "Article 43B"],
+        oT: ["பிரிவு 39", "பிரிவு 40", "பிரிவு 41", "பிரிவு 43B"],
+        a: 1,
+        exp: "Article 40 (a Gandhian principle) directs the State to organize village panchayats."
+    },
+
+    // Block 13 (0, 1, 3, 2)
+    // 49 (a: 0)
+    {
+        qE: "Which Article deals with the 'Right to work, to education, and to public assistance in certain cases'?",
+        qT: "'வேலைக்கான உரிமை, கல்வி மற்றும் குறிப்பிட்ட சூழ்நிலைகளில் பொது உதவி' பற்றி கூறும் பிரிவு எது?",
+        oE: ["Article 41", "Article 42", "Article 43", "Article 45"],
+        oT: ["பிரிவு 41", "பிரிவு 42", "பிரிவு 43", "பிரிவு 45"],
+        a: 0,
+        exp: "Article 41 deals with the right to work, education, and public assistance in certain cases."
+    },
+    // 50 (a: 1)
+    {
+        qE: "Which Article makes provision for 'just and humane conditions of work and maternity relief'?",
+        qT: "'நியாயமான மற்றும் மனிதாபிமான பணிச்சூழல் மற்றும் மகப்பேறு நிவாரணம்' பற்றி கூறும் பிரிவு எது?",
+        oE: ["Article 41", "Article 42", "Article 43", "Article 43A"],
+        oT: ["பிரிவு 41", "பிரிவு 42", "பிரிவு 43", "பிரிவு 43A"],
+        a: 1,
+        exp: "Article 42 provides for just and humane conditions of work and maternity relief."
+    },
+    // 51 (a: 3)
+    {
+        qE: "Which Article directs the State to secure the 'Participation of workers in the management of industries'?",
+        qT: "'தொழிற்சாலைகளின் நிர்வாகத்தில் தொழிலாளர்களின் பங்கேற்பை' உறுதி செய்ய வழிகாட்டும் பிரிவு எது?",
+        oE: ["Article 42", "Article 43", "Article 43B", "Article 43A"],
+        oT: ["பிரிவு 42", "பிரிவு 43", "பிரிவு 43B", "பிரிவு 43A"],
+        a: 3,
+        exp: "Article 43A deals with participation of workers in the management of industries, while Article 43 deals with living wage and Article 43B with co-operative societies."
+    },
+    // 52 (a: 2)
+    {
+        qE: "Which Article provides for the 'Promotion of co-operative societies'?",
+        qT: "'கூட்டுறவு சங்கங்களை ஊக்குவித்தல்' பற்றி கூறும் பிரிவு எது?",
+        oE: ["Article 40", "Article 43A", "Article 43B", "Article 46"],
+        oT: ["பிரிவு 40", "பிரிவு 43A", "பிரிவு 43B", "பிரிவு 46"],
+        a: 2,
+        exp: "Article 43B (a Gandhian principle) deals with the promotion of co-operative societies."
+    },
+
+    // Block 14 (1, 3, 2, 0)
+    // 53 (a: 1)
+    {
+        qE: "Which Article directs the State to secure a 'Uniform Civil Code' for the citizens throughout the territory of India?",
+        qT: "இந்தியக் குடிமக்களுக்கு 'பொது சிவில் சட்டம்' கொண்டுவர வழிகாட்டும் பிரிவு எது?",
+        oE: ["Article 43", "Article 44", "Article 45", "Article 46"],
+        oT: ["பிரிவு 43", "பிரிவு 44", "பிரிவு 45", "பிரிவு 46"],
+        a: 1,
+        exp: "Article 44 (a Liberal principle) provides for a Uniform Civil Code for citizens."
+    },
+    // 54 (a: 3)
+    {
+        qE: "Which Article directs the State to promote the educational and economic interests of Scheduled Castes, Scheduled Tribes, and other weaker sections?",
+        qT: "பட்டியலினத்தவர், பழங்குடியினர் மற்றும் பிற நலிந்த பிரிவினரின் கல்வி மற்றும் பொருளாதார நலன்களை மேம்படுத்தக் கூறும் பிரிவு எது?",
+        oE: ["Article 44", "Article 45", "Article 47", "Article 46"],
+        oT: ["பிரிவு 44", "பிரிவு 45", "பிரிவு 47", "பிரிவு 46"],
+        a: 3,
+        exp: "Article 46 promotes the educational and economic interests of SCs, STs, and other weaker sections."
+    },
+    // 55 (a: 2)
+    {
+        qE: "Which Article lays down the duty of the State to raise the level of nutrition, standard of living, and improve public health?",
+        qT: "ஊட்டச்சத்து அளவு, வாழ்க்கைத் தரம் மற்றும் பொது சுகாதாரத்தை மேம்படுத்துவது அரசின் கடமை எனக் கூறும் பிரிவு எது?",
+        oE: ["Article 45", "Article 46", "Article 47", "Article 48"],
+        oT: ["பிரிவு 45", "பிரிவு 46", "பிரிவு 47", "பிரிவு 48"],
+        a: 2,
+        exp: "Article 47 directs the State to raise the level of nutrition and standard of living and improve public health."
+    },
+    // 56 (a: 0)
+    {
+        qE: "Which Article deals with the organization of agriculture and animal husbandry, including prohibiting the slaughter of cows and calves?",
+        qT: "வேளாண்மை மற்றும் கால்நடை பராமரிப்பை அமைத்தல் மற்றும் பசுக்கள், கன்றுகள் வதை செய்வதைத் தடுத்தல் பற்றி கூறும் பிரிவு எது?",
+        oE: ["Article 48", "Article 48A", "Article 47", "Article 49"],
+        oT: ["பிரிவு 48", "பிரிவு 48A", "பிரிவு 47", "பிரிவு 49"],
+        a: 0,
+        exp: "Article 48 covers agriculture and animal husbandry and prohibits the slaughter of cows, calves, and other milch and draught cattle."
+    },
+
+    // Block 15 (2, 1, 0, 3)
+    // 57 (a: 2)
+    {
+        qE: "Which Article providing for the protection and improvement of environment, forests, and wildlife was inserted by the 42nd Constitutional Amendment?",
+        qT: "42வது அரசியலமைப்புத் திருத்தத்தால் சேர்க்கப்பட்டு சுற்றுச்சூழல், காடுகள் மற்றும் வனவிலங்குகளைப் பாதுகாக்கக் கூறும் பிரிவு எது?",
+        oE: ["Article 47", "Article 48", "Article 48A", "Article 49"],
+        oT: ["பிரிவு 47", "பிரிவு 48", "பிரிவு 48A", "பிரிவு 49"],
+        a: 2,
+        exp: "Article 48A was not part of the original 1950 Constitution and was inserted by the 42nd Amendment Act."
+    },
+    // 58 (a: 1)
+    {
+        qE: "Which Article directs the State to protect monuments, places, and objects of national importance?",
+        qT: "தேசிய முக்கியத்துவம் வாய்ந்த நினைவுச்சின்னங்கள், இடங்கள் மற்றும் பொருட்களைப் பாதுகாக்கக் கூறும் பிரிவு எது?",
+        oE: ["Article 48A", "Article 49", "Article 50", "Article 51"],
+        oT: ["பிரிவு 48A", "பிரிவு 49", "பிரிவு 50", "பிரிவு 51"],
+        a: 1,
+        exp: "Article 49 provides for the protection of monuments and places and objects of national importance."
+    },
+    // 59 (a: 0)
+    {
+        qE: "Which Article provides for the 'Separation of judiciary from the executive'?",
+        qT: "'நிர்வாகத் துறையிலிருந்து நீதித்துறையைப் பிரித்தல்' பற்றி கூறும் பிரிவு எது?",
+        oE: ["Article 50", "Article 49", "Article 51", "Article 39A"],
+        oT: ["பிரிவு 50", "பிரிவு 49", "பிரிவு 51", "பிரிவு 39A"],
+        a: 0,
+        exp: "Article 50 directs the State to separate the judiciary from the executive."
+    },
+    // 60 (a: 3)
+    {
+        qE: "Which Article directs the State to promote 'International peace and security'?",
+        qT: "'சர்வதேச அமைதி மற்றும் பாதுகாப்பை மேம்படுத்துதல்' பற்றி கூறும் பிரிவு எது?",
+        oE: ["Article 48A", "Article 49", "Article 50", "Article 51"],
+        oT: ["பிரிவு 48A", "பிரிவு 49", "பிரிவு 50", "பிரிவு 51"],
+        a: 3,
+        exp: "Article 51 (a Liberal principle) promotes international peace and security."
+    },
+
+    // Block 16 (3, 2, 1, 0)
+    // 61 (a: 3)
+    {
+        qE: "Which Article directs the State to secure a 'social order for the promotion of the welfare of the people'?",
+        qT: "'மக்களின் நல்வாழ்வை மேம்படுத்த சமூக ஒழுங்கை உறுதி செய்தல்' பற்றி கூறும் பிரிவு எது?",
+        oE: ["Article 36", "Article 37", "Article 39", "Article 38"],
+        oT: ["பிரிவு 36", "பிரிவு 37", "பிரிவு 39", "பிரிவு 38"],
+        a: 3,
+        exp: "Article 38 directs the State to secure a social order for the promotion of the welfare of the people."
+    },
+    // 62 (a: 2)
+    {
+        qE: "According to the DPSP classification table, which of the following Articles belongs strictly to the 'Socialistic' category?",
+        qT: "அரசு நெறிமுறைக் கோட்பாடுகளின் வகைப்பாட்டின்படி, பின்வரும் எந்தப் பிரிவு 'சோசலிச' பிரிவைச் சேர்ந்தது?",
+        oE: ["Article 40", "Article 44", "Article 42", "Article 50"],
+        oT: ["பிரிவு 40", "பிரிவு 44", "பிரிவு 42", "பிரிவு 50"],
+        a: 2,
+        exp: "Socialistic DPSPs include Articles 38, 39, 39A, 41, 42, 43, 43A, and 47."
+    },
+    // 63 (a: 1)
+    {
+        qE: "According to the DPSP classification table, which of the following Articles belongs to the 'Liberal' category?",
+        qT: "அரசு நெறிமுறைக் கோட்பாடுகளின் வகைப்பாட்டின்படி, பின்வரும் எந்தப் பிரிவு 'தாராளவாத' பிரிவைச் சேர்ந்தது?",
+        oE: ["Article 40", "Article 49", "Article 42", "Article 46"],
+        oT: ["பிரிவு 40", "பிரிவு 49", "பிரிவு 42", "பிரிவு 46"],
+        a: 1,
+        exp: "Liberal DPSPs include Articles 44, 45, 48, 48A, 49, 50, and 51."
+    },
+    // 64 (a: 0)
+    {
+        qE: "Which Article deals with the 'Application of the principles contained in Part IV'?",
+        qT: "பகுதி IV-இல் உள்ள கோட்பாடுகளின் பயன்பாடு பற்றிக் கூறும் பிரிவு எது?",
+        oE: ["Article 37", "Article 36", "Article 38", "Article 39"],
+        oT: ["பிரிவு 37", "பிரிவு 36", "பிரிவு 38", "பிரிவு 39"],
+        a: 0,
+        exp: "Article 36 gives the definition of State for Part IV, and Article 37 covers the application of DPSP."
+    },
+
+    // ================= 16 FUNDAMENTAL DUTIES MCQS (Q65 - Q80) =================
+    // Block 17 (0, 2, 3, 1)
+    // 65 (a: 0)
+    {
+        qE: "Which Part and Article of the Indian Constitution deal with Fundamental Duties?",
+        qT: "இந்திய அரசியலமைப்பின் எந்தப் பகுதி மற்றும் பிரிவு அடிப்படைக் கடமைகள் பற்றிக் கூறுகின்றன?",
+        oE: ["Part IVA, Article 51A", "Part IV, Article 51", "Part III, Article 35A", "Part V, Article 52"],
+        oT: ["பகுதி IVA, பிரிவு 51A", "பகுதி IV, பிரிவு 51", "பகுதி III, பிரிவு 35A", "பகுதி V, பிரிவு 52"],
+        a: 0,
+        exp: "Part IVA (Article 51A) deals with Fundamental Duties."
+    },
+    // 66 (a: 2)
+    {
+        qE: "How many Fundamental Duties are currently listed in Article 51A of the Indian Constitution?",
+        qT: "தற்போது இந்திய அரசியலமைப்பின் பிரிவு 51A-இல் எத்தனை அடிப்படைக் கடமைகள் உள்ளன?",
+        oE: ["9", "10", "11", "12"],
+        oT: ["9", "10", "11", "12"],
+        a: 2,
+        exp: "As of now, there are 11 Fundamental Duties (10 added by 42nd CAA 1976 and the 11th added by 86th CAA 2002)."
+    },
+    // 67 (a: 3)
+    {
+        qE: "On the recommendations of which committee were Fundamental Duties added to the Constitution by the 42nd CAA, 1976?",
+        qT: "1976-ஆம் ஆண்டின் 42வது திருத்தச் சட்டத்தால் எந்தக் குழுவின் பரிந்துரையின் பேரில் அடிப்படைக் கடமைகள் சேர்க்கப்பட்டன?",
+        oE: ["K. T. Shah Committee", "Granville Austin Committee", "Drafting Committee", "Swaran Singh Committee"],
+        oT: ["கே. டி. ஷா குழு", "கிரான்வில் ஆஸ்டின் குழு", "வரைவுக் குழு", "சுவரன் சிங் குழு"],
+        a: 3,
+        exp: "Fundamental Duties were added by the 42nd Constitutional Amendment Act, 1976 on the recommendations of the Swaran Singh Committee."
+    },
+    // 68 (a: 1)
+    {
+        qE: "From which country did India borrow the concept of Fundamental Duties?",
+        qT: "இந்தியா அடிப்படைக் கடமைகள் என்ற கருத்தை எந்த நாட்டிலிருந்து பெற்றது?",
+        oE: ["Ireland", "USSR", "USA", "United Kingdom"],
+        oT: ["அயர்லாந்து", "சோவியத் யூனியன்", "அமெரிக்கா", "இங்கிலாந்து"],
+        a: 1,
+        exp: "India borrowed the concept of Fundamental Duties from the USSR."
+    },
+
+    // Block 18 (1, 0, 2, 3)
+    // 69 (a: 1)
+    {
+        qE: "Which clause of Article 51A states the duty to abide by the Constitution and respect the National Flag and National Anthem?",
+        qT: "அரசியலமைப்பிற்குக் கீழ்ப்படிந்து தேசியக் கொடி மற்றும் தேசிய கீதத்தை மதிப்பது என்ற கடமையைக் கூறும் பிரிவு 51A-இன் உட்பிரிவு எது?",
+        oE: ["Article 51A(b)", "Article 51A(a)", "Article 51A(c)", "Article 51A(d)"],
+        oT: ["பிரிவு 51A(b)", "பிரிவு 51A(a)", "பிரிவு 51A(c)", "பிரிவு 51A(d)"],
+        a: 1,
+        exp: "Article 51A(a) requires citizens to abide by the Constitution and respect its ideals, institutions, the National Flag, and the National Anthem."
+    },
+    // 70 (a: 0)
+    {
+        qE: "Which clause of Article 51A mandates citizens to cherish and follow the noble ideals that inspired our national struggle for freedom?",
+        qT: "நமது தேசிய விடுதலைப் போராட்டத்திற்கு ஊக்கமளித்த உயரிய கொள்கைகளைப் போற்றிப் பின்பற்ற வேண்டும் எனக் கூறும் உட்பிரிவு எது?",
+        oE: ["Article 51A(b)", "Article 51A(a)", "Article 51A(c)", "Article 51A(f)"],
+        oT: ["பிரிவு 51A(b)", "பிரிவு 51A(a)", "பிரிவு 51A(c)", "பிரிவு 51A(f)"],
+        a: 0,
+        exp: "Article 51A(b) states the duty to cherish and follow the noble ideals which inspired our national struggle for freedom."
+    },
+    // 71 (a: 2)
+    {
+        qE: "Which clause of Article 51A states the duty to uphold and protect the sovereignty, unity, and integrity of India?",
+        qT: "இந்தியாவின் இறையாண்மை, ஒற்றுமை மற்றும் ஒருமைப்பாட்டைப் பாதுகாக்க வேண்டும் எனக் கூறும் உட்பிரிவு எது?",
+        oE: ["Article 51A(a)", "Article 51A(b)", "Article 51A(c)", "Article 51A(d)"],
+        oT: ["பிரிவு 51A(a)", "பிரிவு 51A(b)", "பிரிவு 51A(c)", "பிரிவு 51A(d)"],
+        a: 2,
+        exp: "Article 51A(c) mandates upholding and protecting the sovereignty, unity, and integrity of India."
+    },
+    // 72 (a: 3)
+    {
+        qE: "Which clause of Article 51A requires citizens to defend the country and render national service when called upon to do so?",
+        qT: "நாட்டைப் பாதுகாப்பதும், அழைக்கப்படும்போது தேசிய சேவை ஆற்றுவதும் கடமை எனக் கூறும் உட்பிரிவு எது?",
+        oE: ["Article 51A(b)", "Article 51A(c)", "Article 51A(e)", "Article 51A(d)"],
+        oT: ["பிரிவு 51A(b)", "பிரிவு 51A(c)", "பிரிவு 51A(e)", "பிரிவு 51A(d)"],
+        a: 3,
+        exp: "Article 51A(d) deals with defending the country and rendering national service when called upon."
+    },
+
+    // Block 19 (3, 1, 0, 2)
+    // 73 (a: 3)
+    {
+        qE: "Which clause of Article 51A states the duty to promote harmony, common brotherhood, and renounce practices derogatory to the dignity of women?",
+        qT: "நல்லிணக்கம், சகோதரத்துவத்தை வளர்ப்பது மற்றும் பெண்களின் கண்ணியத்திற்கு இழுக்கான நடைமுறைகளைக் கைவிடுவது பற்றி கூறும் உட்பிரிவு எது?",
+        oE: ["Article 51A(c)", "Article 51A(d)", "Article 51A(f)", "Article 51A(e)"],
+        oT: ["பிரிவு 51A(c)", "பிரிவு 51A(d)", "பிரிவு 51A(f)", "பிரிவு 51A(e)"],
+        a: 3,
+        exp: "Article 51A(e) promotes harmony and common brotherhood and directs citizens to renounce practices derogatory to the dignity of women."
+    },
+    // 74 (a: 1)
+    {
+        qE: "Which clause of Article 51A states the duty to value and preserve the rich heritage of our composite culture?",
+        qT: "நமது கலப்பு கலாச்சாரத்தின் வளமான பாரம்பரியத்தை மதித்துப் பாதுகாக்க வேண்டும் எனக் கூறும் உட்பிரிவு எது?",
+        oE: ["Article 51A(e)", "Article 51A(f)", "Article 51A(g)", "Article 51A(h)"],
+        oT: ["பிரிவு 51A(e)", "பிரிவு 51A(f)", "பிரிவு 51A(g)", "பிரிவு 51A(h)"],
+        a: 1,
+        exp: "Article 51A(f) directs citizens to value and preserve the rich heritage of our composite culture."
+    },
+    // 75 (a: 0)
+    {
+        qE: "Which clause of Article 51A mandates protecting the natural environment (forests, lakes, rivers, wildlife) and having compassion for living creatures?",
+        qT: "காடுகள், ஏரிகள், ஆறுகள், வனவிலங்குகள் உள்ளிட்ட இயற்கைச் சூழலைப் பாதுகாக்கவும் உயிரினங்களிடம் கருணை காட்டவும் கூறும் உட்பிரிவு எது?",
+        oE: ["Article 51A(g)", "Article 51A(f)", "Article 51A(h)", "Article 51A(i)"],
+        oT: ["பிரிவு 51A(g)", "பிரிவு 51A(f)", "பிரிவு 51A(h)", "பிரிவு 51A(i)"],
+        a: 0,
+        exp: "Article 51A(g) deals with protecting the natural environment and having compassion for living creatures."
+    },
+    // 76 (a: 2)
+    {
+        qE: "Which clause of Article 51A states the duty to develop the scientific temper, humanism, and the spirit of inquiry and reform?",
+        qT: "அறிவியல் மனப்பான்மை, மனிதநேயம் மற்றும் ஆராய்ச்சி உணர்வை வளர்க்க வேண்டும் எனக் கூறும் உட்பிரிவு எது?",
+        oE: ["Article 51A(f)", "Article 51A(g)", "Article 51A(h)", "Article 51A(j)"],
+        oT: ["பிரிவு 51A(f)", "பிரிவு 51A(g)", "பிரிவு 51A(h)", "பிரிவு 51A(j)"],
+        a: 2,
+        exp: "Article 51A(h) requires developing scientific temper, humanism, and the spirit of inquiry and reform."
+    },
+
+    // Block 20 (2, 3, 1, 0)
+    // 77 (a: 2)
+    {
+        qE: "Which clause of Article 51A states the duty to safeguard public property and to abjure violence?",
+        qT: "பொதுச் சொத்துக்களைப் பாதுகாப்பதும் வன்முறையைக் கைவிடுவதும் கடமை எனக் கூறும் உட்பிரிவு எது?",
+        oE: ["Article 51A(g)", "Article 51A(h)", "Article 51A(i)", "Article 51A(j)"],
+        oT: ["பிரிவு 51A(g)", "பிரிவு 51A(h)", "பிரிவு 51A(i)", "பிரிவு 51A(j)"],
+        a: 2,
+        exp: "Article 51A(i) states the duty to safeguard public property and abjure violence."
+    },
+    // 78 (a: 3)
+    {
+        qE: "Which clause of Article 51A states the duty to strive towards excellence in all spheres of individual and collective activity?",
+        qT: "தனிப்பட்ட மற்றும் கூட்டு செயல்பாடுகளின் அனைத்துத் துறைகளிலும் சிறந்து விளங்க முயற்சி செய்ய வேண்டும் எனக் கூறும் உட்பிரிவு எது?",
+        oE: ["Article 51A(h)", "Article 51A(i)", "Article 51A(k)", "Article 51A(j)"],
+        oT: ["பிரிவு 51A(h)", "பிரிவு 51A(i)", "பிரிவு 51A(k)", "பிரிவு 51A(j)"],
+        a: 3,
+        exp: "Article 51A(j) directs citizens to strive towards excellence in all spheres of individual and collective activity."
+    },
+    // 79 (a: 1)
+    {
+        qE: "Which Constitutional Amendment Act added the 11th Fundamental Duty under Article 51A(k) for parents/guardians to provide education opportunities to children aged 6–14 years?",
+        qT: "6–14 வயது குழந்தைகளுக்குக் கல்வி வாய்ப்புகளை வழங்கும் 11வது அடிப்படைக் கடமையைப் பிரிவு 51A(k)-இன் கீழ் சேர்த்த திருத்தச் சட்டம் எது?",
+        oE: ["42nd Amendment Act, 1976", "86th Amendment Act, 2002", "44th Amendment Act, 1978", "97th Amendment Act, 2012"],
+        oT: ["42வது திருத்தச் சட்டம், 1976", "86வது திருத்தச் சட்டம், 2002", "44வது திருத்தச் சட்டம், 1978", "97வது திருத்தச் சட்டம், 2012"],
+        a: 1,
+        exp: "Article 51A(k) was added by the 86th Constitutional Amendment Act, 2002."
+    },
+    // 80 (a: 0)
+    {
+        qE: "Which of the following is true regarding the applicability and enforceability of Fundamental Duties?",
+        qT: "அடிப்படைக் கடமைகளின் பொருந்துதல் மற்றும் நடைமுறைப்படுத்தல் குறித்துப் பின்வருவனவற்றில் சரியானது எது?",
+        oE: ["They apply only to citizens and are non-justiciable", "They apply to both citizens and aliens and are justiciable", "They apply only to aliens and are non-justiciable", "They apply only to citizens and are directly justiciable"],
+        oT: ["அவை குடிமக்களுக்கு மட்டுமே பொருந்தும் மற்றும் நீதிமன்றத்தால் கட்டாயப்படுத்த முடியாதவை", "அவை குடிமக்கள் மற்றும் வெளிநாட்டினர் இருவருக்கும் பொருந்தும் மற்றும் நீதிமன்றத்தால் கட்டாயப்படுத்தக்கூடியவை", "அவை வெளிநாட்டினருக்கு மட்டுமே பொருந்தும் மற்றும் கட்டாயப்படுத்த முடியாதவை", "அவை குடிமக்களுக்கு மட்டுமே பொருந்தும் மற்றும் நேரடியாகக் கட்டாயப்படுத்தக்கூடியவை"],
+        a: 0,
+        exp: "Fundamental Duties apply only to citizens (not aliens) and, like DPSP, are non-justiciable."
+    },
+
+    // ================= 20 STATEMENT-BASED QUESTIONS (Q81 - Q100) =================
+    // Block 21 (0, 1, 2, 3) - Fundamental Rights (4)
+    // 81 (a: 0 - Only 1)
+    {
+        qE: "Consider the following statements:\n1. Originally, the Indian Constitution provided seven Fundamental Rights, which are now six.\n2. The Right to Property was abolished as a Fundamental Right by the 42nd Amendment Act, 1976.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. முதலில் இந்திய அரசியலமைப்பு ஏழு அடிப்படை உரிமைகளை வழங்கியது, அவை தற்போது ஆறாக உள்ளன.\n2. 1976-ஆம் ஆண்டின் 42வது திருத்தச் சட்டத்தால் சொத்துரிமை அடிப்படை உரிமையிலிருந்து நீக்கப்பட்டது.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 0,
+        exp: "Statement 1 is correct. Statement 2 is incorrect because the Right to Property was abolished by the 44th Amendment Act, 1978."
+    },
+    // 82 (a: 1 - Only 2)
+    {
+        qE: "Consider the following statements:\n1. 'Equality before law' in Article 14 was taken from the USA Constitution.\n2. 'Equal protection of laws' in Article 14 was taken from the USA Constitution.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. பிரிவு 14-இல் உள்ள 'சட்டத்தின் முன் சமத்துவம்' அமெரிக்க அரசியலமைப்பிலிருந்து எடுக்கப்பட்டது.\n2. பிரிவு 14-இல் உள்ள 'சட்டங்களின் சம பாதுகாப்பு' அமெரிக்க அரசியலமைப்பிலிருந்து எடுக்கப்பட்டது.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 1,
+        exp: "Statement 1 is incorrect ('Equality before law' is from the British Constitution). Statement 2 is correct."
+    },
+    // 83 (a: 2 - Both 1 and 2)
+    {
+        qE: "Consider the following statements:\n1. Fundamental Rights under Articles 15, 16, 19, 29, and 30 are available only to citizens of India.\n2. Fundamental Rights are described as the cornerstone of the Indian Constitution.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. பிரிவுகள் 15, 16, 19, 29 மற்றும் 30 ஆகியவற்றின் கீழ் உள்ள அடிப்படை உரிமைகள் இந்தியக் குடிமக்களுக்கு மட்டுமே உரியவை.\n2. அடிப்படை உரிமைகள் இந்திய அரசியலமைப்பின் மூலைக்கல் என அழைக்கப்படுகின்றன.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 2,
+        exp: "Both statements are correct."
+    },
+    // 84 (a: 3 - Neither 1 nor 2)
+    {
+        qE: "Consider the following statements:\n1. The writ of Habeas Corpus literally means 'we command'.\n2. The writ of Mandamus literally means 'to have the body of'.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. ஹேபியஸ் கார்பஸ் நீதிப்பேராணையின் நேரடிப் பொருள் 'நாம் கட்டளையிடுகிறோம்' என்பதாகும்.\n2. மாண்டமஸ் நீதிப்பேராணையின் நேரடிப் பொருள் 'உடலை ஆஜர்படுத்த' என்பதாகும்.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 3,
+        exp: "Both statements are incorrect because the meanings are swapped."
+    },
+
+    // Block 22 (2, 0, 3, 1) - Fundamental Rights (4)
+    // 85 (a: 2 - Both 1 and 2)
+    {
+        qE: "Consider the following statements:\n1. Both the Supreme Court and High Courts have the power to issue the five constitutional writs.\n2. The writ of Quo Warranto enquires into the legality of a person's claim to a public office.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. உச்ச நீதிமன்றம் மற்றும் உயர் நீதிமன்றங்கள் ஆகிய இரண்டும் ஐந்து அரசியலமைப்பு நீதிப்பேராணைகளைப் பிறப்பிக்கும் அதிகாரம் கொண்டுள்ளன.\n2. குவோ வாரண்டோ நீதிப்பேராணை ஒருவரின் பொதுப் பதவி உரிமைகோரலின் சட்டபூர்வத் தன்மையை விசாரிக்கிறது.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 2,
+        exp: "Both statements are correct."
+    },
+    // 86 (a: 0 - Only 1)
+    {
+        qE: "Consider the following statements:\n1. Articles 25 to 28 deal with the Right to Freedom of Religion.\n2. Articles 29 to 30 deal with the Right against Exploitation.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. பிரிவுகள் 25 முதல் 28 வரை மத சுதந்திர உரிமை பற்றிக் கூறுகின்றன.\n2. பிரிவுகள் 29 முதல் 30 வரை சுரண்டலுக்கு எதிரான உரிமை பற்றிக் கூறுகின்றன.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 0,
+        exp: "Statement 1 is correct. Statement 2 is incorrect because Articles 29–30 cover Cultural and Educational Rights (Articles 23–24 cover Right against Exploitation)."
+    },
+    // 87 (a: 3 - Neither 1 nor 2)
+    {
+        qE: "Consider the following statements:\n1. The Puttaswamy Case is related to the Right to Property.\n2. The Right to Access Internet was declared a Fundamental Right under Article 21A in 2015.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. புட்டசாமி வழக்கு சொத்துரிமையுடன் தொடர்புடையது.\n2. இணையத்தை அணுகும் உரிமை 2015-இல் பிரிவு 21A-இன் கீழ் அடிப்படை உரிமையாக அறிவிக்கப்பட்டது.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 3,
+        exp: "Both statements are incorrect. Puttaswamy Case is related to Right to Privacy, and Right to Access Internet was declared a FR under Article 19(1)(a) in 2020."
+    },
+    // 88 (a: 1 - Only 2)
+    {
+        qE: "Consider the following statements:\n1. Right to Information is listed as a Fundamental Right in Part III.\n2. Right to Property and Right to Information are listed as Legal Rights.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. தகவல் அறியும் உரிமை பகுதி III-இல் அடிப்படை உரிமையாகப் பட்டியலிடப்பட்டுள்ளது.\n2. சொத்துரிமை மற்றும் தகவல் அறியும் உரிமை ஆகிய இரண்டும் சட்ட உரிமைகளாகப் பட்டியலிடப்பட்டுள்ளன.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 1,
+        exp: "Statement 1 is incorrect. Statement 2 is correct."
+    },
+
+    // Block 23 (1, 3, 0, 2) - DPSP (4)
+    // 89 (a: 1 - Only 2)
+    {
+        qE: "Consider the following statements:\n1. Dr. B. R. Ambedkar called DPSP a cheque payable at the bank's convenience.\n2. Dr. B. R. Ambedkar called DPSP a 'Novel feature' of our Constitution.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. டாக்டர் பி. ஆர். அம்பேத்கர் அரசு நெறிமுறைக் கோட்பாடுகளை வங்கியின் வசதிக்கேற்பப் பணமாக்கப்படும் காசோலை என்று அழைத்தார்.\n2. டாக்டர் பி. ஆர். அம்பேத்கர் அரசு நெறிமுறைக் கோட்பாடுகளை நமது அரசியலமைப்பின் 'புதுமையான அம்சம்' என்று அழைத்தார்.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 1,
+        exp: "Statement 1 is incorrect (that remark was made by K. T. Shah). Statement 2 is correct."
+    },
+    // 90 (a: 3 - Neither 1 nor 2)
+    {
+        qE: "Consider the following statements:\n1. Article 40 deals with the Uniform Civil Code for citizens.\n2. Article 44 deals with the organization of village panchayats.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. பிரிவு 40 குடிமக்களுக்கான பொது சிவில் சட்டம் பற்றிக் கூறுகிறது.\n2. பிரிவு 44 கிராம பஞ்சாயத்துகளை அமைப்பது பற்றிக் கூறுகிறது.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 3,
+        exp: "Both statements are incorrect because they are swapped: Article 40 is village panchayats and Article 44 is Uniform Civil Code."
+    },
+    // 91 (a: 0 - Only 1)
+    {
+        qE: "Consider the following statements:\n1. Article 48A was inserted into the Constitution by the 42nd Constitutional Amendment.\n2. Article 48A was originally present in the Constitution of India in 1950.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. பிரிவு 48A 42வது அரசியலமைப்புத் திருத்தத்தால் அரசியலமைப்பில் சேர்க்கப்பட்டது.\n2. பிரிவு 48A 1950-ஆம் ஆண்டின் அசல் இந்திய அரசியலமைப்பிலேயே இடம்பெற்றிருந்தது.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 0,
+        exp: "Statement 1 is correct. Statement 2 is incorrect because Article 48A was not part of the original 1950 Constitution."
+    },
+    // 92 (a: 2 - Both 1 and 2)
+    {
+        qE: "Consider the following statements:\n1. Directive Principles of State Policy are classified into three categories: Gandhian, Socialistic, and Liberal-Intellectual.\n2. Directive Principles of State Policy were designed to create a welfare state.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. அரசு நெறிமுறைக் கோட்பாடுகள் காந்திய, சோசலிச மற்றும் தாராளவாத-அறிவுசார் என மூன்று பிரிவுகளாக வகைப்படுத்தப்பட்டுள்ளன.\n2. அரசு நெறிமுறைக் கோட்பாடுகள் ஒரு நல அரசை உருவாக்க வடிவமைக்கப்பட்டுள்ளன.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 2,
+        exp: "Both statements are correct."
+    },
+
+    // Block 24 (3, 2, 1, 0) - DPSP (2) + Fundamental Duties (2)
+    // 93 (a: 3 - Neither 1 nor 2)
+    {
+        qE: "Consider the following statements:\n1. Article 50 promotes international peace and security.\n2. Article 51 provides for the separation of judiciary from the executive.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. பிரிவு 50 சர்வதேச அமைதி மற்றும் பாதுகாப்பை மேம்படுத்துகிறது.\n2. பிரிவு 51 நிர்வாகத் துறையிலிருந்து நீதித்துறையைப் பிரிப்பதைக் கூறுகிறது.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 3,
+        exp: "Both statements are incorrect because they are swapped: Article 50 is separation of judiciary from executive, and Article 51 is international peace and security."
+    },
+    // 94 (a: 2 - Both 1 and 2)
+    {
+        qE: "Consider the following statements:\n1. Article 43 appears under both Socialistic and Gandhian categories in the DPSP table.\n2. Article 48 appears under both Gandhian and Liberal categories in the DPSP table.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. அரசு நெறிமுறைக் கோட்பாடுகள் அட்டவணையில் பிரிவு 43 சோசலிசம் மற்றும் காந்திய பிரிவுகள் இரண்டிலும் இடம்பெற்றுள்ளது.\n2. அரசு நெறிமுறைக் கோட்பாடுகள் அட்டவணையில் பிரிவு 48 காந்திய மற்றும் தாராளவாத பிரிவுகள் இரண்டிலும் இடம்பெற்றுள்ளது.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 2,
+        exp: "Both statements are correct as per the DPSP classification table."
+    },
+    // 95 (a: 1 - Only 2)
+    {
+        qE: "Consider the following statements:\n1. Fundamental Duties were borrowed from the Irish Constitution.\n2. Fundamental Duties were added by the 42nd Constitutional Amendment Act, 1976.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. அடிப்படைக் கடமைகள் அயர்லாந்து அரசியலமைப்பிலிருந்து பெறப்பட்டன.\n2. அடிப்படைக் கடமைகள் 1976-ஆம் ஆண்டின் 42வது அரசியலமைப்புத் திருத்தச் சட்டத்தால் சேர்க்கப்பட்டன.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 1,
+        exp: "Statement 1 is incorrect because Fundamental Duties were borrowed from the USSR. Statement 2 is correct."
+    },
+    // 96 (a: 0 - Only 1)
+    {
+        qE: "Consider the following statements:\n1. Like Directive Principles of State Policy, Fundamental Duties are non-justiciable.\n2. Fundamental Duties apply equally to both Indian citizens and foreign aliens.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. அரசு நெறிமுறைக் கோட்பாடுகளைப் போலவே அடிப்படைக் கடமைகளும் நீதிமன்றத்தால் கட்டாயப்படுத்த முடியாதவை.\n2. அடிப்படைக் கடமைகள் இந்தியக் குடிமக்கள் மற்றும் வெளிநாட்டினர் இருவருக்கும் சமமாகப் பொருந்தும்.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 0,
+        exp: "Statement 1 is correct. Statement 2 is incorrect because Fundamental Duties apply only to citizens and not to aliens."
+    },
+
+    // Block 25 (0, 2, 1, 3) - Fundamental Duties (4)
+    // 97 (a: 0 - Only 1)
+    {
+        qE: "Consider the following statements:\n1. Article 51A(g) directs citizens to protect and improve the natural environment including forests, lakes, rivers, and wildlife.\n2. Article 51A(i) directs citizens to develop the scientific temper and humanism.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. பிரிவு 51A(g) காடுகள், ஏரிகள், ஆறுகள் மற்றும் வனவிலங்குகள் உள்ளிட்ட இயற்கைச் சூழலைப் பாதுகாக்கக் கூறுகிறது.\n2. பிரிவு 51A(i) அறிவியல் மனப்பான்மை மற்றும் மனிதநேயத்தை வளர்க்கக் கூறுகிறது.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 0,
+        exp: "Statement 1 is correct. Statement 2 is incorrect because scientific temper is in 51A(h), while 51A(i) is to safeguard public property and abjure violence."
+    },
+    // 98 (a: 2 - Both 1 and 2)
+    {
+        qE: "Consider the following statements:\n1. Article 51A(k) was added by the 86th Amendment Act, 2002.\n2. Article 51A(k) makes it the duty of a parent or guardian to provide education opportunities to a child aged 6 to 14 years.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. பிரிவு 51A(k) 2002-ஆம் ஆண்டின் 86வது திருத்தச் சட்டத்தால் சேர்க்கப்பட்டது.\n2. பிரிவு 51A(k) 6 முதல் 14 வயதுடைய குழந்தைகளுக்குக் கல்வி வாய்ப்புகளை வழங்குவதைப் பெற்றோர் அல்லது பாதுகாவலரின் கடமையாக்குகிறது.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 2,
+        exp: "Both statements are correct."
+    },
+    // 99 (a: 1 - Only 2)
+    {
+        qE: "Consider the following statements:\n1. Article 51A(e) deals with safeguarding public property and abjuring violence.\n2. Article 51A(f) deals with valuing and preserving the rich heritage of our composite culture.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. பிரிவு 51A(e) பொதுச் சொத்துக்களைப் பாதுகாப்பதும் வன்முறையைக் கைவிடுவதும் பற்றிக் கூறுகிறது.\n2. பிரிவு 51A(f) நமது கலப்பு கலாச்சாரத்தின் வளமான பாரம்பரியத்தை மதித்துப் பாதுகாப்பது பற்றிக் கூறுகிறது.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 1,
+        exp: "Statement 1 is incorrect because 51A(e) is about harmony, brotherhood, and dignity of women (public property is 51A(i)). Statement 2 is correct."
+    },
+    // 100 (a: 3 - Neither 1 nor 2)
+    {
+        qE: "Consider the following statements:\n1. Part IVA of the Indian Constitution currently contains 10 Fundamental Duties.\n2. Fundamental Duties were added on the recommendations of the Fazl Ali Committee.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. இந்திய அரசியலமைப்பின் பகுதி IVA தற்போது 10 அடிப்படைக் கடமைகளைக் கொண்டுள்ளது.\n2. ஃபசல் அலி குழுவின் பரிந்துரையின் பேரில் அடிப்படைக் கடமைகள் சேர்க்கப்பட்டன.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 3,
+        exp: "Both statements are incorrect. There are currently 11 Fundamental Duties, and they were added on the recommendations of the Swaran Singh Committee."
+    }
+];
+let quizData = [];
+let currentQ = 0;
+let answers = [];
+let status = []; // 0: Not Visited, 1: Not Answered, 2: Answered, 3: Marked, 4: Answered & Marked
+
+// Shuffle array algorithm
+function shuffleArray(array) {
+    let shuffled = array.slice();
+    for (let i = shuffled.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+    }
+    return shuffled;
+}
+
+// Switch Views
+function switchView(viewId) {
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+    document.getElementById(viewId).classList.add('active');
+}
+
+function startQuiz() {
+    quizData = shuffleArray(baseQuizData);
+   answers = new Array(quizData.length).fill(null);
+   status = new Array(quizData.length).fill(0);
+    
+    switchView('view-quiz');
+    
+    buildPalette();
+    loadQuestion(0);
+    startTimer();
+    
+    if(window.innerWidth <= 768) {
+        document.getElementById('close-palette-btn').style.display = 'block';
+    }
+}
+
+function buildPalette() {
+    const grid = document.getElementById('palette-grid');
+    grid.innerHTML = '';
+    for(let i=0; i<quizData.length; i++) {
+        let bubble = document.createElement('div');
+        bubble.className = 'q-bubble status-' + status[i];
+        bubble.innerText = (i+1);
+        bubble.id = 'pb-' + i;
+        bubble.onclick = () => jumpToQuestion(i);
+        grid.appendChild(bubble);
+    }
+}
+
+function syncAnswer() {
+    let selected = document.querySelector('input[name="opt"]:checked');
+    if(selected) {
+        answers[currentQ] = parseInt(selected.value);
+    } else {
+        answers[currentQ] = null;
+    }
+}
+
+function updatePaletteCSS() {
+    for(let i=0; i<quizData.length; i++) {
+        let bubble = document.getElementById('pb-' + i);
+        bubble.className = 'q-bubble status-' + status[i];
+        if(i === currentQ) bubble.classList.add('active');
+    }
+}
+
+function loadQuestion(index) {
+    if(status[currentQ] === 0) {
+        status[currentQ] = (answers[currentQ] !== null) ? 2 : 1;
+    }
+    
+    currentQ = index;
+    if(status[currentQ] === 0) status[currentQ] = 1;
+
+    document.getElementById('q-no').innerText = "Question " + (currentQ + 1);
+    
+    // Format statement questions with line breaks
+    let qTextEn = quizData[currentQ].qE.replace(/\n/g, "<br>");
+    let qTextTa = quizData[currentQ].qT.replace(/\n/g, "<br>");
+    
+    document.getElementById('q-text-en').innerHTML = qTextEn;
+    document.getElementById('q-text-ta').innerHTML = qTextTa;
+
+    let optHtml = '';
+    for(let i=0; i<4; i++) {
+        let checked = (answers[currentQ] === i) ? 'checked' : '';
+        optHtml += `
+            <label class="option-label">
+                <input type="radio" name="opt" value="${i}" ${checked} onchange="syncAnswer()">
+                <div>
+                    <div>${quizData[currentQ].oE[i]}</div>
+                    <div style="color: var(--text-secondary); font-size: 0.9rem; margin-top: 4px;">${quizData[currentQ].oT[i]}</div>
+                </div>
+            </label>
+        `;
+    }
+    document.getElementById('options-container').innerHTML = optHtml;
+    
+    // Clear scroll position to top of container when moving to a new question
+    document.querySelector('.question-scroll-area').scrollTop = 0;
+    
+    updatePaletteCSS();
+}
+
+function jumpToQuestion(i) {
+    syncAnswer();
+    loadQuestion(i);
+    if(window.innerWidth <= 768) togglePalette();
+}
+
+function saveAndNext() {
+    syncAnswer();
+    status[currentQ] = (answers[currentQ] !== null) ? 2 : 1;
+    if(currentQ < quizData.length - 1) loadQuestion(currentQ + 1);
+    else updatePaletteCSS();
+}
+
+function markAndNext() {
+    syncAnswer();
+    status[currentQ] = (answers[currentQ] !== null) ? 4 : 3;
+    if(currentQ < quizData.length - 1) loadQuestion(currentQ + 1);
+    else updatePaletteCSS();
+}
+
+function clearResponse() {
+    answers[currentQ] = null;
+    status[currentQ] = 1;
+    loadQuestion(currentQ);
+}
+
+function prevQuestion() {
+    syncAnswer();
+    if(currentQ > 0) loadQuestion(currentQ - 1);
+}
+
+function togglePalette() {
+    document.getElementById('palette').classList.toggle('open');
+}
+
+// Timer Logic
+let timeLimit = 30 * 60; // 15 mins
+let timerInterval;
+
+function startTimer() {
+    timerInterval = setInterval(() => {
+        timeLimit--;
+        let m = Math.floor(timeLimit / 60).toString().padStart(2, '0');
+        let s = (timeLimit % 60).toString().padStart(2, '0');
+        document.getElementById('timer').innerText = m + ':' + s;
+        if(timeLimit <= 0) {
+            clearInterval(timerInterval);
+            submitExam();
+        }
+    }, 1000);
+}
+
+// Custom Submit Modals
+function showSubmitConfirm() {
+    syncAnswer();
+    let unattempted = answers.filter(a => a === null).length;
+    let warningTxt = document.getElementById('unanswered-warning');
+    if(unattempted > 0) {
+        warningTxt.innerText = `You have ${unattempted} unattempted questions!`;
+        warningTxt.style.display = 'block';
+    } else {
+        warningTxt.style.display = 'none';
+    }
+    document.getElementById('confirm-modal').style.display = 'flex';
+}
+
+function closeSubmitConfirm() {
+    document.getElementById('confirm-modal').style.display = 'none';
+}
+
+function submitExam() {
+    clearInterval(timerInterval);
+    document.getElementById('confirm-modal').style.display = 'none';
+    syncAnswer();
+    
+    let correct = 0, wrong = 0, unattempted = 0;
+    
+    quizData.forEach((q, i) => {
+        if(answers[i] === null) unattempted++;
+        else if(answers[i] === q.a) correct++;
+        else wrong++;
+    });
+    
+    let score = correct - (wrong * 0.3333);
+    
+    document.getElementById('res-score').innerText = score.toFixed(2);
+    document.getElementById('res-correct').innerText = correct;
+    document.getElementById('res-wrong').innerText = wrong;
+    document.getElementById('res-unattempted').innerText = unattempted;
+    document.getElementById('out-of-text').innerText = `(Out of ${quizData.length})`;
+    switchView('view-results');
+}
+
+// Detailed Review with Tabs
+function showDetailedReview() {
+    let htmlCorrect = '';
+    let htmlWrong = '';
+    let htmlUnattempted = '';
+    
+    quizData.forEach((q, i) => {
+        let isAttempted = answers[i] !== null;
+        let isCorrect = isAttempted && answers[i] === q.a;
+        let cssClass = !isAttempted ? 'unattempted' : (isCorrect ? 'correct' : 'wrong');
+        
+        let chosenText = isAttempted ? q.oE[answers[i]] : "None";
+        let correctText = q.oE[q.a];
+        
+        let qText = q.qE.replace(/\n/g, "<br>");
+        let tagHtml = !isAttempted ? `<span class="answer-tag tag-unattempted">Unattempted</span>` : 
+                      isCorrect ? `<span class="answer-tag tag-correct">Correct (+1.0)</span>` : 
+                      `<span class="answer-tag tag-wrong">Incorrect (-0.33)</span>`;
+                      
+        let explanationText = q.exp || `The correct answer is ${correctText}.`;
+        
+        let itemHtml = `
+            <div class="review-item ${cssClass}">
+                <strong style="font-size: 1.1rem; color: #fff;">Q${i+1}: ${qText}</strong><br>
+                ${tagHtml}
+                <div style="margin-top: 15px; font-size: 0.95rem; display: grid; gap: 8px;">
+                    <div><span style="color: var(--text-secondary)">Your Answer:</span> <span style="color: ${!isAttempted ? '#9e9e9e' : isCorrect ? 'var(--color-answered)' : 'var(--color-not-answered)'}">${chosenText}</span></div>
+                    <div><span style="color: var(--text-secondary)">Correct Answer:</span> <span style="color: var(--color-answered); font-weight: bold;">${correctText}</span></div>
+                </div>
+                <div class="explanation-box">
+                    <strong style="color: var(--primary-cyan);">Explanation:</strong><br>
+                    ${explanationText}
+                </div>
+            </div>
+        `;
+        
+        if (!isAttempted) htmlUnattempted += itemHtml;
+        else if (isCorrect) htmlCorrect += itemHtml;
+        else htmlWrong += itemHtml;
+    });
+    
+    // Inject Content
+    document.getElementById('review-content-correct').innerHTML = htmlCorrect || "<div style='text-align:center; padding: 30px; color: var(--text-secondary);'>No correct answers recorded in this session.</div>";
+    document.getElementById('review-content-wrong').innerHTML = htmlWrong || "<div style='text-align:center; padding: 30px; color: var(--color-answered); font-weight: bold;'>Amazing job! You had no incorrect answers!</div>";
+    document.getElementById('review-content-unattempted').innerHTML = htmlUnattempted || "<div style='text-align:center; padding: 30px; color: var(--text-secondary);'>You attempted every single question. Great effort!</div>";
+    
+    // Setup Tab counts
+    document.getElementById('tab-count-correct').innerText = document.getElementById('res-correct').innerText;
+    document.getElementById('tab-count-wrong').innerText = document.getElementById('res-wrong').innerText;
+    document.getElementById('tab-count-unattempted').innerText = document.getElementById('res-unattempted').innerText;
+    
+    // Display Section
+    document.getElementById('post-exam-actions').style.display = 'none';
+    document.getElementById('detailed-review-section').style.display = 'block';
+    
+    // Default to the first tab that has data
+    if (htmlWrong) switchTab('wrong');
+    else if (htmlCorrect) switchTab('correct');
+    else switchTab('unattempted');
+}
+
+function switchTab(tabId) {
+    // Reset buttons and content visibility
+    document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+    
+    // Activate chosen tab
+    document.querySelector(`.tab-btn[data-tab="${tabId}"]`).classList.add('active');
+    document.getElementById(`review-content-${tabId}`).classList.add('active');
+}
+</script>
+</body>
+</html>
